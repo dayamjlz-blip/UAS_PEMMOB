@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "745274687626",
+    "project_id": "dapurkos-ith-2026",
+    "storage_bucket": "dapurkos-ith-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:745274687626:android:2e7dcb3deaf43d48532d73",
+        "android_client_info": {
+          "package_name": "id.ac.ith.dapurkos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD81Dm9trccFSuBcp6iNWNMbAC6i7EyRBE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

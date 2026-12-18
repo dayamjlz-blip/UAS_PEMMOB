@@ -1,4 +1,4 @@
-package com.example.study_planner
+package id.ac.ith.dapurkos
 
 import io.flutter.embedding.android.FlutterActivity
 

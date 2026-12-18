@@ -1,121 +1,291 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-void main() {
-  runApp(const MyApp());
+import 'auth_gate.dart';
+import 'firebase_options.dart';
+import 'pages/login_page.dart';
+import 'state/auth_provider.dart';
+
+// TODO(Integrasi Minggu 1):
+// Setelah feature/tasks (Dimas) dan feature/ui (Khaerul) di-merge ke main:
+// 1. Import RecipeProvider, HomePage, SearchPage, FavoritesPage, ProfilePage.
+// 2. Daftarkan RecipeProvider di MultiProvider.
+// 3. Hubungkan themeMode MaterialApp ke RecipeProvider.themeMode.
+// 4. Ganti _Week1RootShell dengan widget navigasi utama dari feature/ui.
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (e) {
+    debugPrint('Inisialisasi Firebase ditunda/gagal: $e');
+  }
+  runApp(const DapurKosApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class DapurKosApp extends StatefulWidget {
+  const DapurKosApp({super.key});
 
-  // This widget is the root of your application.
+  @override
+  State<DapurKosApp> createState() => _DapurKosAppState();
+}
+
+class _DapurKosAppState extends State<DapurKosApp> {
+  // Sementara untuk menguji tema terang/gelap sebelum RecipeProvider tersedia.
+  ThemeMode _previewThemeMode = ThemeMode.light;
+
+  void _togglePreviewTheme(bool isDark) {
+    setState(() {
+      _previewThemeMode = isDark ? ThemeMode.dark : ThemeMode.light;
+    });
+  }
+
+  ThemeData _buildTheme(Brightness brightness) {
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFFD84315),
+      brightness: brightness,
+    );
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colorScheme,
+      appBarTheme: AppBarTheme(
+        centerTitle: false,
+        backgroundColor: colorScheme.surface,
+        foregroundColor: colorScheme.onSurface,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        filled: true,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ],
+      child: MaterialApp(
+        title: 'DapurKos',
+        debugShowCheckedModeBanner: false,
+        theme: _buildTheme(Brightness.light),
+        darkTheme: _buildTheme(Brightness.dark),
+        themeMode: _previewThemeMode,
+        home: AuthGate(
+          bypassAuth: true,
+          child: _Week1RootShell(
+            isDarkMode: _previewThemeMode == ThemeMode.dark,
+            onToggleTheme: _togglePreviewTheme,
+          ),
+        ),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+/// Shell navigasi 4 tab sementara agar fondasi branch feature/firebase
+/// langsung dapat dijalankan dan diuji sebelum merge feature/ui & feature/tasks.
+class _Week1RootShell extends StatefulWidget {
+  final bool isDarkMode;
+  final ValueChanged<bool> onToggleTheme;
 
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+  const _Week1RootShell({
+    required this.isDarkMode,
+    required this.onToggleTheme,
+  });
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<_Week1RootShell> createState() => _Week1RootShellState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
+class _Week1RootShellState extends State<_Week1RootShell> {
+  int _selectedIndex = 0;
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    final auth = context.watch<AuthProvider>();
+    final colorScheme = Theme.of(context).colorScheme;
+
+    final pages = [
+      _PlaceholderTab(
+        icon: Icons.home_outlined,
+        title: 'Beranda DapurKos',
+        subtitle:
+            'Fondasi proyek, MultiProvider, tema Material 3, dan Firebase '
+            'dapurkos-ith-2026 siap. Menunggu merge HomePage dari feature/ui.',
+      ),
+      _PlaceholderTab(
+        icon: Icons.search,
+        title: 'Cari Resep (REST API)',
+        subtitle:
+            'Menunggu merge SearchPage, ApiService (GET TheMealDB & POST simulasi), '
+            'dan SQLite cache dari feature/tasks.',
+      ),
+      _PlaceholderTab(
+        icon: Icons.favorite_outline,
+        title: 'Favorit Offline',
+        subtitle:
+            'Menunggu merge FavoritesPage dari feature/ui dan tabel SQLite '
+            'favorites dari feature/tasks.',
+      ),
+      ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.cloud_done_outlined),
+              title: const Text('Firebase dapurkos-ith-2026'),
+              subtitle: const Text('AuthGate & kerangka login/register siap.'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: SwitchListTile(
+              secondary: Icon(
+                widget.isDarkMode
+                    ? Icons.dark_mode_outlined
+                    : Icons.light_mode_outlined,
+              ),
+              title: const Text('Pratinjau Mode Gelap'),
+              subtitle: const Text('Nanti dipindah ke RecipeProvider + SharedPreferences.'),
+              value: widget.isDarkMode,
+              onChanged: widget.onToggleTheme,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.person_outline),
+              title: Text(
+                auth.isLoggedIn
+                    ? 'Sesi simulasi: ${auth.userName ?? auth.userEmail}'
+                    : 'Belum login (bypassAuth aktif untuk Minggu 1)',
+              ),
+              subtitle: Text(auth.userEmail ?? 'Tekan tombol di bawah untuk uji form.'),
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => LoginPage(
+                    onLoginSuccess: () => Navigator.pop(context),
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.login_rounded),
+            label: const Text('Uji Halaman Login & Register'),
+          ),
+          if (auth.isLoggedIn) ...[
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => auth.logout(),
+              child: const Text('Keluar dari Sesi Simulasi'),
+            ),
+          ],
+        ],
+      ),
+    ];
+
+    final titles = ['DapurKos', 'Cari Resep', 'Favorit', 'Profil & Fondasi'];
+
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+        title: Text(
+          titles[_selectedIndex],
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: colorScheme.primary,
+          ),
+        ),
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+      body: pages[_selectedIndex],
+      bottomNavigationBar: BottomNavigationBar(
+        type: BottomNavigationBarType.fixed,
+        currentIndex: _selectedIndex,
+        onTap: (index) => setState(() => _selectedIndex = index),
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_outlined),
+            activeIcon: Icon(Icons.home),
+            label: 'Beranda',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.search),
+            label: 'Cari',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.favorite_outline),
+            activeIcon: Icon(Icons.favorite),
+            label: 'Favorit',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline),
+            activeIcon: Icon(Icons.person),
+            label: 'Profil',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlaceholderTab extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _PlaceholderTab({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('You have pushed the button this many times:'),
+            Icon(icon, size: 56, color: colorScheme.primary),
+            const SizedBox(height: 16),
             Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+              title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
             ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
       ),
     );
   }

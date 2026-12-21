@@ -5,9 +5,7 @@ import '../state/auth_provider.dart';
 import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
-  final VoidCallback? onLoginSuccess;
-
-  const LoginPage({super.key, this.onLoginSuccess});
+  const LoginPage({super.key});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -30,29 +28,18 @@ class _LoginPageState extends State<LoginPage> {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
-    final auth = context.read<AuthProvider>();
-    final success = await auth.login(
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
-
-    if (!mounted || !success) return;
-
-    if (widget.onLoginSuccess != null) {
-      widget.onLoginSuccess!();
-    }
+    await context.read<AuthProvider>().login(
+          email: _emailController.text,
+          password: _passwordController.text,
+        );
   }
 
-  Future<void> _openRegister() async {
+  void _openRegister() {
     context.read<AuthProvider>().clearError();
-    final registered = await Navigator.push<bool>(
+    Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const RegisterPage()),
     );
-    if (!mounted) return;
-    if (registered == true && widget.onLoginSuccess != null) {
-      widget.onLoginSuccess!();
-    }
   }
 
   @override
@@ -61,9 +48,6 @@ class _LoginPageState extends State<LoginPage> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: Navigator.canPop(context)
-          ? AppBar(title: const Text('Pratinjau Login'))
-          : null,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -184,22 +168,6 @@ class _LoginPageState extends State<LoginPage> {
                     TextButton(
                       onPressed: auth.isLoading ? null : _openRegister,
                       child: const Text('Belum punya akun? Daftar'),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        'Catatan Minggu 1: Form ini masih memakai simulasi lokal '
-                        'AuthProvider dan akan terhubung ke Firebase Auth pada Minggu 2.',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                      ),
                     ),
                   ],
                 ),

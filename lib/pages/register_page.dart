@@ -4,9 +4,7 @@ import 'package:provider/provider.dart';
 import '../state/auth_provider.dart';
 
 class RegisterPage extends StatefulWidget {
-  final VoidCallback? onRegisterSuccess;
-
-  const RegisterPage({super.key, this.onRegisterSuccess});
+  const RegisterPage({super.key});
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -44,16 +42,8 @@ class _RegisterPageState extends State<RegisterPage> {
 
     if (!mounted || !success) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Akun berhasil dibuat (simulasi lokal Minggu 1).'),
-      ),
-    );
-
-    if (widget.onRegisterSuccess != null) {
-      widget.onRegisterSuccess!();
-    } else if (Navigator.canPop(context)) {
-      Navigator.pop(context, true);
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
     }
   }
 
@@ -90,7 +80,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Simpan resep favorit dan catatan modifikasi hemat pribadimu.',
+                      'Favorit dan catatan modifikasimu tersinkron otomatis ke cloud.',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: colorScheme.onSurfaceVariant,
@@ -223,9 +213,8 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                     const SizedBox(height: 12),
                     TextButton(
-                      onPressed: auth.isLoading
-                          ? null
-                          : () => Navigator.pop(context),
+                      onPressed:
+                          auth.isLoading ? null : () => Navigator.pop(context),
                       child: const Text('Sudah punya akun? Masuk'),
                     ),
                   ],

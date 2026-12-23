@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../state/recipe_provider.dart';
+import '../widgets/recipe_image.dart';
 import 'recipe_detail_page.dart';
 
 class FavoritesPage extends StatelessWidget {
@@ -111,20 +112,13 @@ class FavoritesPage extends StatelessWidget {
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
                           contentPadding: const EdgeInsets.all(10),
-                          leading: ClipRRect(
+                          leading: RecipeImage(
+                            path: fav.thumbnail,
+                            recipeId: fav.id,
+                            category: fav.category,
+                            width: 60,
+                            height: 60,
                             borderRadius: BorderRadius.circular(10),
-                            child: Image.network(
-                              fav.thumbnail,
-                              width: 60,
-                              height: 60,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Container(
-                                width: 60,
-                                height: 60,
-                                color: colorScheme.surfaceContainerHighest,
-                                child: const Icon(Icons.fastfood_outlined),
-                              ),
-                            ),
                           ),
                           title: Text(
                             fav.name,
@@ -136,7 +130,9 @@ class FavoritesPage extends StatelessWidget {
                             children: [
                               Flexible(
                                 child: Text(
-                                  fav.category.isEmpty ? 'Favorit' : fav.category,
+                                  fav.category.isEmpty
+                                      ? 'Favorit'
+                                      : fav.category,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -170,7 +166,8 @@ class FavoritesPage extends StatelessWidget {
                               color: colorScheme.error,
                             ),
                             onPressed: () async {
-                              await provider.toggleFavorite(fav.toRecipeModel());
+                              await provider
+                                  .toggleFavorite(fav.toRecipeModel());
                               if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(

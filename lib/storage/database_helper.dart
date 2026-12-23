@@ -11,11 +11,25 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
   static const String _dbName = 'dapur_kos.db';
-  static const int _dbVersion = 1;
+  static const int _dbVersion = 2;
 
   static const String tableFavorites = 'favorites';
   static const String tableSearchCache = 'search_cache';
   static const String tableRecipeNotes = 'recipe_notes';
+
+  static const String _createSearchCacheTable = '''
+    CREATE TABLE $tableSearchCache (
+      id TEXT PRIMARY KEY,
+      query TEXT NOT NULL DEFAULT '',
+      category TEXT NOT NULL DEFAULT '',
+      name TEXT NOT NULL DEFAULT '',
+      area TEXT NOT NULL DEFAULT '',
+      ingredients TEXT NOT NULL DEFAULT '[]',
+      instructions TEXT NOT NULL DEFAULT '',
+      thumbnail TEXT NOT NULL DEFAULT '',
+      cached_at TEXT NOT NULL
+    )
+  ''';
 
   Database? _database;
 
@@ -33,6 +47,7 @@ class DatabaseHelper {
       dbPath,
       version: _dbVersion,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
   }
 
@@ -51,16 +66,7 @@ class DatabaseHelper {
       )
     ''');
 
-    await db.execute('''
-      CREATE TABLE $tableSearchCache (
-        id TEXT PRIMARY KEY,
-        query TEXT NOT NULL,
-        category TEXT NOT NULL,
-        name TEXT NOT NULL,
-        thumbnail TEXT NOT NULL,
-        cached_at TEXT NOT NULL
-      )
-    ''');
+    await db.execute(_createSearchCacheTable);
 
     await db.execute('''
       CREATE TABLE $tableRecipeNotes (
@@ -72,6 +78,14 @@ class DatabaseHelper {
         updated_at TEXT NOT NULL
       )
     ''');
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // Hanya membuat ulang search_cache; favorites dan recipe_notes tetap aman.
+      await db.execute('DROP TABLE IF EXISTS $tableSearchCache');
+      await db.execute(_createSearchCacheTable);
+    }
   }
 
   // ===== FAVORITES =====
@@ -118,23 +132,42 @@ class DatabaseHelper {
     return rows.isNotEmpty;
   }
 
-  Future<int> deleteFavorite(String id) async {
+  Future<int> deleteFavorite(String id, {String? userId}) async {
     final db = await database;
-    return db.delete(
-      tableFavorites,
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return userId == null
+        ? db.delete(
+            tableFavorites,
+            where: 'id = ?',
+            whereArgs: [id],
+          )
+        : db.delete(
+            tableFavorites,
+            where: 'id = ? AND user_id = ?',
+            whereArgs: [id, userId],
+          );
   }
 
-  Future<void> updateFavoriteSyncStatus(String id, String syncStatus) async {
+  Future<void> updateFavoriteSyncStatus(
+    String id,
+    String syncStatus, {
+    String? userId,
+  }) async {
     final db = await database;
-    await db.update(
-      tableFavorites,
-      {'sync_status': syncStatus},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    if (userId == null) {
+      await db.update(
+        tableFavorites,
+        {'sync_status': syncStatus},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    } else {
+      await db.update(
+        tableFavorites,
+        {'sync_status': syncStatus},
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [id, userId],
+      );
+    }
   }
 
   Future<List<FavoriteModel>> getPendingFavorites({String? userId}) async {
@@ -164,28 +197,67 @@ class DatabaseHelper {
     if (recipes.isEmpty) return;
     final db = await database;
     final now = DateTime.now().toIso8601String();
-    final batch = db.batch();
+    final cleanQuery = query.trim();
 
-    for (final recipe in recipes) {
-      if (recipe.id.isEmpty) continue;
-      batch.insert(
-        tableSearchCache,
-        recipe.toCacheMap(query: query.trim(), cachedAt: now),
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
-    }
+    await db.transaction((txn) async {
+      for (final recipe in recipes) {
+        if (recipe.id.isEmpty) continue;
 
-    await batch.commit(noResult: true);
+        // Pertahankan detail lengkap lama jika data baru hanya ringkasan filter.
+        final existingRows = await txn.query(
+          tableSearchCache,
+          where: 'id = ?',
+          whereArgs: [recipe.id],
+          limit: 1,
+        );
 
-    // Simpan maksimal 30 resep terakhir agar database tetap ringan.
-    await db.rawDelete('''
-      DELETE FROM $tableSearchCache
-      WHERE id NOT IN (
-        SELECT id FROM $tableSearchCache
-        ORDER BY cached_at DESC
-        LIMIT 30
-      )
-    ''');
+        var mergedRecipe = recipe;
+        if (existingRows.isNotEmpty) {
+          final old = RecipeModel.fromCacheMap(existingRows.first);
+          mergedRecipe = recipe.copyWith(
+            category:
+                recipe.category.isNotEmpty ? recipe.category : old.category,
+            area: recipe.area.isNotEmpty ? recipe.area : old.area,
+            ingredients: recipe.ingredients.isNotEmpty
+                ? recipe.ingredients
+                : old.ingredients,
+            instructions: recipe.instructions.isNotEmpty
+                ? recipe.instructions
+                : old.instructions,
+            thumbnail:
+                recipe.thumbnail.isNotEmpty ? recipe.thumbnail : old.thumbnail,
+          );
+        }
+
+        await txn.insert(
+          tableSearchCache,
+          mergedRecipe.toCacheMap(query: cleanQuery, cachedAt: now),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+
+      // Simpan maksimal 30 resep terakhir agar database tetap ringan.
+      await txn.rawDelete('''
+        DELETE FROM $tableSearchCache
+        WHERE id NOT IN (
+          SELECT id FROM $tableSearchCache
+          ORDER BY cached_at DESC
+          LIMIT 30
+        )
+      ''');
+    });
+  }
+
+  Future<RecipeModel?> getCachedRecipeById(String id) async {
+    final db = await database;
+    final rows = await db.query(
+      tableSearchCache,
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return RecipeModel.fromCacheMap(rows.first);
   }
 
   Future<List<RecipeModel>> getSearchCache({
@@ -193,7 +265,8 @@ class DatabaseHelper {
     int limit = 20,
   }) async {
     final db = await database;
-    final cleanQuery = query?.trim() ?? '';
+    final cleanQuery = query?.trim().toLowerCase() ?? '';
+    final pattern = '%$cleanQuery%';
     final rows = cleanQuery.isEmpty
         ? await db.query(
             tableSearchCache,
@@ -202,12 +275,9 @@ class DatabaseHelper {
           )
         : await db.query(
             tableSearchCache,
-            where: 'LOWER(query) LIKE ? OR LOWER(name) LIKE ? OR LOWER(category) LIKE ?',
-            whereArgs: [
-              '%${cleanQuery.toLowerCase()}%',
-              '%${cleanQuery.toLowerCase()}%',
-              '%${cleanQuery.toLowerCase()}%',
-            ],
+            where:
+                'LOWER(query) LIKE ? OR LOWER(name) LIKE ? OR LOWER(category) LIKE ? OR LOWER(ingredients) LIKE ?',
+            whereArgs: [pattern, pattern, pattern, pattern],
             orderBy: 'cached_at DESC',
             limit: limit,
           );
@@ -264,13 +334,19 @@ class DatabaseHelper {
     return rows.map(RecipeNoteModel.fromMap).toList();
   }
 
-  Future<int> deleteNote(String id) async {
+  Future<int> deleteNote(String id, {String? userId}) async {
     final db = await database;
-    return db.delete(
-      tableRecipeNotes,
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return userId == null
+        ? db.delete(
+            tableRecipeNotes,
+            where: 'id = ?',
+            whereArgs: [id],
+          )
+        : db.delete(
+            tableRecipeNotes,
+            where: 'id = ? AND user_id = ?',
+            whereArgs: [id, userId],
+          );
   }
 
   Future<void> close() async {

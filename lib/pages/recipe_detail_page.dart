@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/recipe_model.dart';
 import '../state/recipe_provider.dart';
+import '../widgets/recipe_image.dart';
 import 'recipe_note_page.dart';
 
 class RecipeDetailPage extends StatefulWidget {
@@ -89,16 +90,13 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       ),
       body: ListView(
         children: [
-          AspectRatio(
-            aspectRatio: 16 / 10,
-            child: Image.network(
-              _recipe.thumbnail,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
-                color: colorScheme.surfaceContainerHighest,
-                child: const Icon(Icons.restaurant_menu, size: 64),
-              ),
-            ),
+          RecipeImage(
+            path: _recipe.thumbnail,
+            recipeId: _recipe.id,
+            category: _recipe.category,
+            width: double.infinity,
+            height: 260,
+            fit: BoxFit.cover,
           ),
           Padding(
             padding: const EdgeInsets.all(16),

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class RecipeModel {
   final String id;
   final String name;
@@ -17,9 +19,12 @@ class RecipeModel {
     required this.thumbnail,
   });
 
-  /// True jika data berasal dari endpoint detail/search (bukan sekadar filter atau cache).
+  /// True jika data berasal dari endpoint detail/search atau resep lokal kos.
   bool get hasFullDetails =>
       instructions.trim().isNotEmpty || ingredients.isNotEmpty;
+
+  /// True jika resep berasal dari katalog lokal Indonesia (tidak perlu panggil TheMealDB).
+  bool get isLocalKos => id.startsWith('kos_');
 
   factory RecipeModel.fromJson(
     Map<String, dynamic> json, {
@@ -78,19 +83,46 @@ class RecipeModel {
         'query': query,
         'category': category,
         'name': name,
+        'area': area,
+        'ingredients': jsonEncode(ingredients),
+        'instructions': instructions,
         'thumbnail': thumbnail,
         'cached_at': cachedAt ?? DateTime.now().toIso8601String(),
       };
 
-  factory RecipeModel.fromCacheMap(Map<String, dynamic> map) => RecipeModel(
-        id: (map['id'] ?? '').toString(),
-        name: (map['name'] ?? '').toString(),
-        category: (map['category'] ?? '').toString(),
-        area: '',
-        instructions: '',
-        ingredients: const [],
-        thumbnail: (map['thumbnail'] ?? '').toString(),
-      );
+  factory RecipeModel.fromCacheMap(Map<String, dynamic> map) {
+    final parsedIngredients = <String>[];
+    final rawIngredients = map['ingredients'];
+
+    if (rawIngredients is List) {
+      for (final item in rawIngredients) {
+        final text = item.toString().trim();
+        if (text.isNotEmpty) parsedIngredients.add(text);
+      }
+    } else if (rawIngredients is String && rawIngredients.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawIngredients.trim());
+        if (decoded is List) {
+          for (final item in decoded) {
+            final text = item.toString().trim();
+            if (text.isNotEmpty) parsedIngredients.add(text);
+          }
+        }
+      } catch (_) {
+        // Abaikan jika format data lama tidak valid agar aplikasi tidak crash.
+      }
+    }
+
+    return RecipeModel(
+      id: (map['id'] ?? '').toString(),
+      name: (map['name'] ?? '').toString(),
+      category: (map['category'] ?? '').toString(),
+      area: (map['area'] ?? '').toString(),
+      instructions: (map['instructions'] ?? '').toString(),
+      ingredients: parsedIngredients,
+      thumbnail: (map['thumbnail'] ?? '').toString(),
+    );
+  }
 
   RecipeModel copyWith({
     String? id,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
+import '../data/kos_recipes_data.dart';
 import '../models/favorite_model.dart';
 import '../models/recipe_model.dart';
 import '../models/recipe_note_model.dart';
@@ -15,15 +16,7 @@ import '../storage/preferences_helper.dart';
 typedef DraftMap = Map<String, dynamic>;
 
 class RecipeProvider extends ChangeNotifier {
-  static const List<String> defaultCategories = [
-    'Chicken',
-    'Beef',
-    'Seafood',
-    'Vegetarian',
-    'Breakfast',
-    'Dessert',
-    'Pasta',
-  ];
+  static const List<String> defaultCategories = kosCategories;
 
   final ApiService apiService;
   final DatabaseHelper dbHelper;
@@ -32,9 +25,9 @@ class RecipeProvider extends ChangeNotifier {
   final FcmService? fcmService;
 
   bool _isDarkMode = false;
-  String _lastCategory = 'Chicken';
+  String _lastCategory = 'Semua';
   String _lastSearchQuery = '';
-  List<String> _categories = List<String>.from(defaultCategories);
+  final List<String> _categories = List<String>.from(kosCategories);
   List<RecipeModel> _recentCache = [];
   List<FavoriteModel> _favorites = [];
   List<RecipeNoteModel> _notes = [];
@@ -88,26 +81,25 @@ class RecipeProvider extends ChangeNotifier {
   Future<void> init() async {
     try {
       _isDarkMode = await prefsHelper.getIsDarkMode();
-      _lastCategory = await prefsHelper.getLastCategory();
+      final savedCategory = await prefsHelper.getLastCategory();
+      _lastCategory =
+          _categories.contains(savedCategory) ? savedCategory : 'Semua';
       _lastSearchQuery = await prefsHelper.getLastSearchQuery();
       _submittedDrafts = await prefsHelper.getSubmittedDrafts();
     } catch (e) {
       debugPrint('Gagal membaca SharedPreferences: $e');
     }
 
+    // Pastikan cache awal berisi menu lokal Indonesia agar langsung tampil saat offline.
+    try {
+      await dbHelper.cacheSearchResults(
+        kosIndonesianRecipes,
+        query: 'Menu Kos',
+      );
+    } catch (_) {}
+
     await reloadLocalData();
     _safeNotify();
-
-    // Segarkan daftar kategori dari API secara diam-diam jika online.
-    try {
-      final remoteCategories = await apiService.getCategories();
-      if (remoteCategories.isNotEmpty) {
-        _categories = remoteCategories.take(10).toList();
-        _safeNotify();
-      }
-    } catch (_) {
-      // Tetap pakai kategori bawaan saat offline.
-    }
   }
 
   Future<void> reloadLocalData() async {
@@ -230,7 +222,8 @@ class RecipeProvider extends ChangeNotifier {
     if (cleanQuery.isNotEmpty) {
       _lastSearchQuery = cleanQuery;
       await prefsHelper.setLastSearchQuery(cleanQuery);
-      final results = await apiService.searchRecipes(cleanQuery);
+
+      final results = searchKosRecipes(cleanQuery);
       if (results.isNotEmpty) {
         await dbHelper.cacheSearchResults(results, query: cleanQuery);
         _recentCache = await dbHelper.getSearchCache(limit: 20);
@@ -239,14 +232,16 @@ class RecipeProvider extends ChangeNotifier {
       return results;
     }
 
-    _lastCategory = targetCategory;
+    final validCategory =
+        _categories.contains(targetCategory) ? targetCategory : 'Semua';
+    _lastCategory = validCategory;
     _lastSearchQuery = '';
-    await prefsHelper.setLastCategory(targetCategory);
+    await prefsHelper.setLastCategory(validCategory);
     await prefsHelper.setLastSearchQuery('');
 
-    final results = await apiService.getRecipesByCategory(targetCategory);
+    final results = filterKosRecipesByCategory(validCategory);
     if (results.isNotEmpty) {
-      await dbHelper.cacheSearchResults(results, query: targetCategory);
+      await dbHelper.cacheSearchResults(results, query: validCategory);
       _recentCache = await dbHelper.getSearchCache(limit: 20);
       _safeNotify();
     }
@@ -256,14 +251,29 @@ class RecipeProvider extends ChangeNotifier {
   Future<RecipeModel> getRecipeDetail(RecipeModel baseRecipe) async {
     if (baseRecipe.hasFullDetails) return baseRecipe;
 
+    if (baseRecipe.isLocalKos) {
+      return findKosRecipeById(baseRecipe.id) ?? baseRecipe;
+    }
+
     final favIndex = _favorites.indexWhere((f) => f.id == baseRecipe.id);
     if (favIndex != -1) {
       final favRecipe = _favorites[favIndex].toRecipeModel();
       if (favRecipe.hasFullDetails) return favRecipe;
     }
 
-    final detail = await apiService.getRecipeDetail(baseRecipe.id);
-    return detail ?? baseRecipe;
+    final cached = await dbHelper.getCachedRecipeById(baseRecipe.id);
+    if (cached != null && cached.hasFullDetails) return cached;
+
+    try {
+      final detail = await apiService.getRecipeDetail(baseRecipe.id);
+      if (detail != null) {
+        await dbHelper.cacheSearchResults([detail], query: detail.name);
+        return detail;
+      }
+    } catch (_) {
+      // Tetap kembalikan data lokal/cache jika sedang offline.
+    }
+    return baseRecipe;
   }
 
   bool isFavorite(String recipeId) =>

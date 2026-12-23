@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../state/auth_provider.dart';
 import '../state/recipe_provider.dart';
+import '../widgets/recipe_image.dart';
 import 'recipe_detail_page.dart';
 import 'recipe_note_page.dart';
 import 'submit_recipe_page.dart';
@@ -246,20 +247,13 @@ class DashboardPage extends StatelessWidget {
                 (fav) => Card(
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
-                    leading: ClipRRect(
+                    leading: RecipeImage(
+                      path: fav.thumbnail,
+                      recipeId: fav.id,
+                      category: fav.category,
+                      width: 48,
+                      height: 48,
                       borderRadius: BorderRadius.circular(8),
-                      child: Image.network(
-                        fav.thumbnail,
-                        width: 48,
-                        height: 48,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          width: 48,
-                          height: 48,
-                          color: colorScheme.surfaceContainerHighest,
-                          child: const Icon(Icons.fastfood_outlined),
-                        ),
-                      ),
                     ),
                     title: Text(
                       fav.name,

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/recipe_model.dart';
 import '../state/recipe_provider.dart';
+import 'recipe_detail_page.dart';
 
 class SubmitRecipePage extends StatefulWidget {
   const SubmitRecipePage({super.key});
@@ -49,7 +51,9 @@ class _SubmitRecipePageState extends State<SubmitRecipePage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Usulan berhasil dikirim (POST simulasi ID #${draft['id']}) dan tersimpan di riwayat lokal.',
+            draft['sent'] == true
+                ? 'Resep disimpan dan usulan terkirim.'
+                : 'Resep disimpan. Belum terkirim, coba lagi saat online.',
           ),
           behavior: SnackBarBehavior.floating,
         ),
@@ -69,18 +73,55 @@ class _SubmitRecipePageState extends State<SubmitRecipePage> {
     }
   }
 
+  RecipeModel _toRecipe(Map<String, dynamic> draft) => RecipeModel(
+        id: (draft['localId'] ?? 'user_${draft['id']}').toString(),
+        name: (draft['title'] ?? '').toString(),
+        category: (draft['category'] ?? '').toString(),
+        area: 'Buatanku',
+        instructions: (draft['instructions'] ?? '').toString(),
+        ingredients: (draft['ingredients'] ?? '')
+            .toString()
+            .split(RegExp(r'[\n,]'))
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList(),
+        thumbnail: '',
+      );
+
+  Future<void> _confirmDelete(Map<String, dynamic> draft) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus resep ini?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) {
+      await context.read<RecipeProvider>().deleteDraft(draft);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<RecipeProvider>();
     final colorScheme = Theme.of(context).colorScheme;
-    final categories = provider.categories.isNotEmpty
-        ? provider.categories
-        : const ['Chicken'];
+    // 'Semua' adalah filter, bukan kategori resep.
+    final categories =
+        provider.categories.where((c) => c != 'Semua').toList();
     final safeCategory =
         categories.contains(_selectedCategory) ? _selectedCategory : categories.first;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Usulan Resep Hemat')),
+      appBar: AppBar(title: const Text('Resep Buatanku')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -99,7 +140,7 @@ class _SubmitRecipePageState extends State<SubmitRecipePage> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Fitur ini mengirim operasi POST ke API simulasi JSONPlaceholder (/posts) dan menyimpan drafnya secara lokal di perangkat.',
+                    'Tulis resepmu sendiri. Resep disimpan di HP ini dan diusulkan ke server simulasi.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSecondaryContainer,
                         ),
@@ -191,7 +232,7 @@ class _SubmitRecipePageState extends State<SubmitRecipePage> {
           ),
           const SizedBox(height: 28),
           Text(
-            'Riwayat Usulan Terkirim (${provider.submittedDrafts.length})',
+            'Resep Tersimpan (${provider.submittedDrafts.length})',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -201,25 +242,40 @@ class _SubmitRecipePageState extends State<SubmitRecipePage> {
             const Card(
               child: Padding(
                 padding: EdgeInsets.all(16),
-                child: Text('Belum ada usulan resep yang dikirim.'),
+                child: Text('Belum ada resep buatanmu.'),
               ),
             )
           else
             ...provider.submittedDrafts.map((draft) {
+              final sent = draft['sent'] != false;
               return Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
-                  leading: CircleAvatar(
-                    child: Text('#${draft['id'] ?? '-'}'),
-                  ),
-                  title: Text(
-                    (draft['title'] ?? '-').toString(),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
+                  title: Text((draft['title'] ?? '-').toString()),
                   subtitle: Text(
-                    'Kategori: ${draft['category'] ?? '-'}\n${draft['ingredients'] ?? ''}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    '${draft['category'] ?? '-'} • ${sent ? 'Terkirim' : 'Belum terkirim'}',
+                  ),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => RecipeDetailPage(recipe: _toRecipe(draft)),
+                    ),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!sent)
+                        IconButton(
+                          tooltip: 'Kirim ulang',
+                          icon: const Icon(Icons.refresh),
+                          onPressed: () => provider.sendDraft(draft),
+                        ),
+                      IconButton(
+                        tooltip: 'Hapus',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => _confirmDelete(draft),
+                      ),
+                    ],
                   ),
                 ),
               );

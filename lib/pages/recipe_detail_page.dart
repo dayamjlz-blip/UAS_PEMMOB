@@ -19,6 +19,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   late RecipeModel _recipe;
   bool _isLoadingDetail = false;
   String? _detailError;
+  final Set<int> _checkedIngredients = {};
+  final Set<int> _checkedSteps = {};
 
   @override
   void initState() {
@@ -67,12 +69,108 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     );
   }
 
+  List<String> get _steps => _recipe.instructions
+      .split(RegExp(r'[\r\n]+'))
+      .map((s) => s.trim())
+      .where((s) => s.isNotEmpty)
+      .toList();
+
+  void _openNotes() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RecipeNotePage(
+          recipeId: _recipe.id,
+          recipeName: _recipe.name,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _quickNote(String prefix) async {
+    var text = '$prefix: ';
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(prefix),
+        content: TextFormField(
+          initialValue: text,
+          autofocus: true,
+          maxLines: 3,
+          onChanged: (value) => text = value,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, text),
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+    if (result == null || !mounted) return;
+    if (result.trim().isEmpty || result.trim() == '$prefix:') return;
+    await context.read<RecipeProvider>().saveNote(
+          recipeId: _recipe.id,
+          recipeName: _recipe.name,
+          noteText: result,
+        );
+  }
+
+  Widget _checklist(String title, List<String> items, Set<int> checked) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                '$title (${checked.length}/${items.length})',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ),
+            if (items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12),
+                child: Text('Belum tersedia.'),
+              ),
+            for (var i = 0; i < items.length; i++)
+              CheckboxListTile(
+                dense: true,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: checked.contains(i),
+                title: Text(
+                  items[i],
+                  style: TextStyle(
+                    decoration: checked.contains(i)
+                        ? TextDecoration.lineThrough
+                        : null,
+                  ),
+                ),
+                onChanged: (value) => setState(() {
+                  value == true ? checked.add(i) : checked.remove(i);
+                }),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<RecipeProvider>();
     final colorScheme = Theme.of(context).colorScheme;
     final isFav = provider.isFavorite(_recipe.id);
-    final noteCount = provider.notesForRecipe(_recipe.id).length;
+    final notes = provider.notesForRecipe(_recipe.id);
 
     return Scaffold(
       appBar: AppBar(
@@ -127,23 +225,44 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => RecipeNotePage(
-                          recipeId: _recipe.id,
-                          recipeName: _recipe.name,
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'Catatanku',
+                          style: TextStyle(fontWeight: FontWeight.bold),
                         ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.edit_note_rounded),
-                  label: Text(
-                    noteCount > 0
-                        ? 'Catatan Modifikasi Pribadi ($noteCount)'
-                        : 'Tulis Catatan Modifikasi Pribadi',
+                        for (final note in notes.take(3))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text('• ${note.noteText}'),
+                          ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            for (final label in const [
+                              'Ganti bahan',
+                              'Porsi',
+                              'Rasa',
+                            ])
+                              ActionChip(
+                                avatar: const Icon(Icons.add, size: 16),
+                                label: Text(label),
+                                onPressed: () => _quickNote(label),
+                              ),
+                          ],
+                        ),
+                        if (notes.isNotEmpty)
+                          TextButton(
+                            onPressed: _openNotes,
+                            child: Text('Kelola catatan (${notes.length})'),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -176,69 +295,13 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     ),
                   )
                 else ...[
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Daftar Bahan',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 10),
-                          if (_recipe.ingredients.isEmpty)
-                            const Text('Daftar bahan belum tersedia.')
-                          else
-                            ..._recipe.ingredients.map(
-                              (item) => Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(
-                                      Icons.check_circle_outline,
-                                      size: 18,
-                                      color: colorScheme.primary,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(child: Text(item)),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
+                  _checklist(
+                    'Daftar Bahan',
+                    _recipe.ingredients,
+                    _checkedIngredients,
                   ),
                   const SizedBox(height: 12),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Langkah Memasak',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            _recipe.instructions.isEmpty
-                                ? 'Langkah memasak belum tersedia.'
-                                : _recipe.instructions,
-                            style: const TextStyle(height: 1.5),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  _checklist('Langkah Memasak', _steps, _checkedSteps),
                 ],
               ],
             ),

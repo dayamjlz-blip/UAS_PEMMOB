@@ -17,4 +17,4 @@ class FakeDatabaseHelper implements DatabaseHelper {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}fl
+}

@@ -11,7 +11,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
   static const String _dbName = 'dapur_kos.db';
-  static const int _dbVersion = 2;
+  static const int _dbVersion = 3;
 
   static const String tableFavorites = 'favorites';
   static const String tableSearchCache = 'search_cache';
@@ -30,6 +30,22 @@ class DatabaseHelper {
       cached_at TEXT NOT NULL
     )
   ''';
+
+  static const String _createFavoritesTable = '''
+     CREATE TABLE $tableFavorites (
+      id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL,
+      ingredients TEXT NOT NULL,
+      instructions TEXT NOT NULL,
+      thumbnail TEXT NOT NULL,
+      sync_status TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (id, user_id)
+    )
+  ''';
+
 
   Database? _database;
 
@@ -52,19 +68,7 @@ class DatabaseHelper {
   }
 
   Future<void> _onCreate(Database db, int version) async {
-    await db.execute('''
-      CREATE TABLE $tableFavorites (
-        id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL,
-        name TEXT NOT NULL,
-        category TEXT NOT NULL,
-        ingredients TEXT NOT NULL,
-        instructions TEXT NOT NULL,
-        thumbnail TEXT NOT NULL,
-        sync_status TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      )
-    ''');
+    await db.execute(_createFavoritesTable);
 
     await db.execute(_createSearchCacheTable);
 
@@ -86,6 +90,13 @@ class DatabaseHelper {
       await db.execute('DROP TABLE IF EXISTS $tableSearchCache');
       await db.execute(_createSearchCacheTable);
     }
+
+  if (oldVersion < 3) {
+      await db.execute('ALTER TABLE $tableFavorites RENAME TO favorites_old');
+      await db.execute(_createFavoritesTable);
+      await db.execute('INSERT INTO $tableFavorites SELECT * FROM favorites_old');
+      await db.execute('DROP TABLE favorites_old');
+}
   }
 
   // ===== FAVORITES =====

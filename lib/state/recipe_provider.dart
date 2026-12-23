@@ -41,6 +41,7 @@ class RecipeProvider extends ChangeNotifier {
   List<FavoriteModel> _favorites = [];
   List<RecipeNoteModel> _notes = [];
   List<DraftMap> _submittedDrafts = [];
+  List<DraftMap> _notifications = [];
 
   String? _boundUserId;
   bool _isSyncing = false;
@@ -73,6 +74,9 @@ class RecipeProvider extends ChangeNotifier {
   List<FavoriteModel> get favorites => _favorites;
   List<RecipeNoteModel> get notes => _notes;
   List<DraftMap> get submittedDrafts => _submittedDrafts;
+  List<DraftMap> get notifications => _notifications;
+  int get unreadCount =>
+      _notifications.where((n) => n['read'] != true).length;
   bool get isSyncing => _isSyncing;
   String get syncMessage => _syncMessage;
   String? get fcmToken => _fcmToken;
@@ -94,7 +98,7 @@ class RecipeProvider extends ChangeNotifier {
       _lastCategory =
           _categories.contains(savedCategory) ? savedCategory : 'Semua';
       _lastSearchQuery = await prefsHelper.getLastSearchQuery();
-      _submittedDrafts = await prefsHelper.getSubmittedDrafts();
+      _notifications = await prefsHelper.getNotifications();
     } catch (e) {
       debugPrint('Gagal membaca SharedPreferences: $e');
     }
@@ -104,6 +108,13 @@ class RecipeProvider extends ChangeNotifier {
   }
 
   Future<void> reloadLocalData() async {
+    try {
+      _submittedDrafts =
+          await prefsHelper.getSubmittedDrafts(uid: _boundUserId);
+    } catch (e) {
+      debugPrint('Gagal membaca resep buatan: $e');
+    }
+
     try {
       final uid = _boundUserId ?? 'local_user';
       _recentCache = await dbHelper.getSearchCache(limit: 20);
@@ -213,7 +224,48 @@ class RecipeProvider extends ChangeNotifier {
     _lastNotificationTitle = title;
     _lastNotificationBody = body;
     _pendingNotificationBanner = '$title: $body';
+    _addNotification(message.messageId, title, body, message.data);
     _safeNotify();
+  }
+
+  Future<void> _addNotification(
+    String? messageId,
+    String title,
+    String body,
+    Map<String, dynamic> data,
+  ) async {
+    final id = messageId ?? DateTime.now().toIso8601String();
+    if (_notifications.any((n) => n['id'] == id)) return;
+    _notifications = [
+      <String, dynamic>{
+        'id': id,
+        'title': title,
+        'body': body,
+        'recipeId': (data['recipeId'] ?? '').toString(),
+        'time': DateTime.now().toIso8601String(),
+        'read': false,
+      },
+      ..._notifications,
+    ].take(20).toList();
+    _safeNotify();
+    await prefsHelper.saveNotifications(_notifications);
+  }
+
+  Future<void> markNotificationsRead() async {
+    if (unreadCount == 0) return;
+    _notifications = [
+      for (final n in _notifications) {...n, 'read': true},
+    ];
+    _safeNotify();
+    await prefsHelper.saveNotifications(_notifications);
+  }
+
+  Future<void> clearNotifications() async {
+    _notifications = [];
+    _lastNotificationTitle = null;
+    _lastNotificationBody = null;
+    _safeNotify();
+    await prefsHelper.saveNotifications(_notifications);
   }
 
   Future<void> setDarkMode(bool value) async {
@@ -444,32 +496,55 @@ class RecipeProvider extends ChangeNotifier {
     }
   }
 
+  /// Simpan dulu secara lokal, baru POST. Gagal kirim tidak menghilangkan data.
   Future<DraftMap> submitProposal({
     required String title,
     required String category,
     required String ingredients,
     required String instructions,
   }) async {
-    final response = await apiService.submitRecipeProposal(
-      title: title,
-      category: category,
-      ingredients: ingredients,
-      instructions: instructions,
-    );
-
     final draft = <String, dynamic>{
-      'id': (response['id'] ?? '-').toString(),
+      'localId': 'user_${DateTime.now().microsecondsSinceEpoch}',
       'title': title.trim(),
       'category': category.trim(),
       'ingredients': ingredients.trim(),
       'instructions': instructions.trim(),
-      'created_at': DateTime.now().toIso8601String(),
+      'sent': false,
     };
+    _submittedDrafts = [draft, ..._submittedDrafts];
+    await _saveDrafts();
+    return sendDraft(draft);
+  }
 
-    await prefsHelper.addSubmittedDraft(draft);
-    _submittedDrafts = await prefsHelper.getSubmittedDrafts();
+  Future<DraftMap> sendDraft(DraftMap draft) async {
+    var result = draft;
+    try {
+      await apiService.submitRecipeProposal(
+        title: (draft['title'] ?? '').toString(),
+        category: (draft['category'] ?? '').toString(),
+        ingredients: (draft['ingredients'] ?? '').toString(),
+        instructions: (draft['instructions'] ?? '').toString(),
+      );
+      result = {...draft, 'sent': true};
+    } on ApiException {
+      // Tetap tersimpan sebagai "belum terkirim".
+    }
+    _submittedDrafts = [
+      for (final d in _submittedDrafts) identical(d, draft) ? result : d,
+    ];
+    await _saveDrafts();
+    return result;
+  }
+
+  Future<void> deleteDraft(DraftMap draft) async {
+    _submittedDrafts =
+        _submittedDrafts.where((d) => !identical(d, draft)).toList();
+    await _saveDrafts();
+  }
+
+  Future<void> _saveDrafts() async {
     _safeNotify();
-    return draft;
+    await prefsHelper.saveSubmittedDrafts(_submittedDrafts, uid: _boundUserId);
   }
 
   void _safeNotify() {

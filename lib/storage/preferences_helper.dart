@@ -42,9 +42,14 @@ class PreferencesHelper {
     await prefs.setString(keyLastSearchQuery, query.trim());
   }
 
-  Future<List<JsonMap>> getSubmittedDrafts() async {
+  static const String keyNotifications = 'notification_history';
+
+  String _draftKey(String? uid) =>
+      uid == null ? keySubmittedDrafts : '${keySubmittedDrafts}_$uid';
+
+  Future<List<JsonMap>> _readList(String key) async {
     final prefs = await _prefs;
-    final raw = prefs.getString(keySubmittedDrafts);
+    final raw = prefs.getString(key);
     if (raw == null || raw.isEmpty) return [];
     try {
       final decoded = jsonDecode(raw);
@@ -55,10 +60,24 @@ class PreferencesHelper {
     }
   }
 
-  Future<void> addSubmittedDraft(JsonMap draft) async {
+  Future<void> _writeList(String key, List<JsonMap> list) async {
     final prefs = await _prefs;
-    final current = await getSubmittedDrafts();
-    final updated = [draft, ...current].take(20).toList();
-    await prefs.setString(keySubmittedDrafts, jsonEncode(updated));
+    await prefs.setString(key, jsonEncode(list.take(20).toList()));
   }
+
+  Future<List<JsonMap>> getSubmittedDrafts({String? uid}) =>
+      _readList(_draftKey(uid));
+
+  Future<void> saveSubmittedDrafts(List<JsonMap> drafts, {String? uid}) =>
+      _writeList(_draftKey(uid), drafts);
+
+  Future<void> addSubmittedDraft(JsonMap draft, {String? uid}) async {
+    final current = await getSubmittedDrafts(uid: uid);
+    await saveSubmittedDrafts([draft, ...current], uid: uid);
+  }
+
+  Future<List<JsonMap>> getNotifications() => _readList(keyNotifications);
+
+  Future<void> saveNotifications(List<JsonMap> list) =>
+      _writeList(keyNotifications, list);
 }

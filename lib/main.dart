@@ -3,7 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'auth_gate.dart';
+import 'pages/splash_page.dart';
 import 'firebase_options.dart';
 import 'services/auth_service.dart';
 import 'services/fcm_service.dart';
@@ -121,7 +121,7 @@ class DapurKosApp extends StatelessWidget {
             theme: _buildTheme(Brightness.light),
             darkTheme: _buildTheme(Brightness.dark),
             themeMode: themeMode,
-            home: const AuthGate(),
+            home: const SplashPage(),
           );
         },
       ),

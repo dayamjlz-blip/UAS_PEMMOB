@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/recipe_note_model.dart';
 import '../state/recipe_provider.dart';
 
-class RecipeNotePage extends StatelessWidget {
+class RecipeNotePage extends StatefulWidget {
   final String recipeId;
   final String recipeName;
 
@@ -13,6 +13,19 @@ class RecipeNotePage extends StatelessWidget {
     required this.recipeId,
     required this.recipeName,
   });
+
+  @override
+  State<RecipeNotePage> createState() => _RecipeNotePageState();
+}
+
+class _RecipeNotePageState extends State<RecipeNotePage> {
+  Stream<List<RecipeNoteModel>>? _notesStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _notesStream = context.read<RecipeProvider>().notesStream();
+  }
 
   String _formatDate(String iso) {
     final dt = DateTime.tryParse(iso);
@@ -37,8 +50,8 @@ class RecipeNotePage extends StatelessWidget {
 
     await context.read<RecipeProvider>().saveNote(
           id: existing?.id,
-          recipeId: recipeId,
-          recipeName: recipeName,
+          recipeId: widget.recipeId,
+          recipeName: widget.recipeName,
           noteText: result,
         );
 
@@ -56,139 +69,148 @@ class RecipeNotePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<RecipeProvider>();
-    final notes = provider.notesForRecipe(recipeId);
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Catatan Modifikasi')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openEditor(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Tambah'),
-      ),
-      body: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            color: colorScheme.primaryContainer.withValues(alpha: 0.45),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  recipeName,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Catat substitusi bahan hemat, takaran porsi kos, atau bumbu favoritmu.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                ),
-              ],
-            ),
+    return StreamBuilder<List<RecipeNoteModel>>(
+      stream: _notesStream,
+      builder: (context, snapshot) {
+        final notes = snapshot.data
+                ?.where((n) => n.recipeId == widget.recipeId)
+                .toList() ??
+            provider.notesForRecipe(widget.recipeId);
+
+        return Scaffold(
+          appBar: AppBar(title: const Text('Catatan Modifikasi')),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => _openEditor(context),
+            icon: const Icon(Icons.add),
+            label: const Text('Tambah'),
           ),
-          Expanded(
-            child: notes.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.note_add_outlined,
-                            size: 56,
+          body: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                color: colorScheme.primaryContainer.withValues(alpha: 0.45),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.recipeName,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Catat substitusi bahan hemat, takaran porsi kos, atau bumbu favoritmu.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Belum ada catatan modifikasi',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Tekan tombol Tambah di bawah untuk menulis catatan pribadimu.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: colorScheme.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
                     ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-                    itemCount: notes.length,
-                    itemBuilder: (context, index) {
-                      final note = notes[index];
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 10),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: notes.isEmpty
+                    ? Center(
                         child: Padding(
-                          padding: const EdgeInsets.all(14),
+                          padding: const EdgeInsets.all(24),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                note.noteText,
-                                style: const TextStyle(height: 1.4),
+                              Icon(
+                                Icons.note_add_outlined,
+                                size: 56,
+                                color: colorScheme.onSurfaceVariant,
                               ),
-                              const SizedBox(height: 10),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Belum ada catatan modifikasi',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Tekan tombol Tambah di bawah untuk menulis catatan pribadimu.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: colorScheme.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+                        itemCount: notes.length,
+                        itemBuilder: (context, index) {
+                          final note = notes[index];
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    _formatDate(note.updatedAt),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
-                                        ?.copyWith(
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
+                                    note.noteText,
+                                    style: const TextStyle(height: 1.4),
                                   ),
+                                  const SizedBox(height: 10),
                                   Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
-                                      IconButton(
-                                        tooltip: 'Edit',
-                                        icon: const Icon(Icons.edit_outlined),
-                                        onPressed: () =>
-                                            _openEditor(context, existing: note),
-                                      ),
-                                      IconButton(
-                                        tooltip: 'Hapus',
-                                        icon: Icon(
-                                          Icons.delete_outline,
-                                          color: colorScheme.error,
-                                        ),
-                                        onPressed: () async {
-                                          await provider.deleteNote(note.id);
-                                          if (!context.mounted) return;
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                            const SnackBar(
-                                              content: Text('Catatan dihapus.'),
-                                              behavior:
-                                                  SnackBarBehavior.floating,
+                                      Text(
+                                        _formatDate(note.updatedAt),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              color: colorScheme.onSurfaceVariant,
                                             ),
-                                          );
-                                        },
+                                      ),
+                                      Row(
+                                        children: [
+                                          IconButton(
+                                            tooltip: 'Edit',
+                                            icon: const Icon(Icons.edit_outlined),
+                                            onPressed: () =>
+                                                _openEditor(context, existing: note),
+                                          ),
+                                          IconButton(
+                                            tooltip: 'Hapus',
+                                            icon: Icon(
+                                              Icons.delete_outline,
+                                              color: colorScheme.error,
+                                            ),
+                                            onPressed: () async {
+                                              await provider.deleteNote(note.id);
+                                              if (!context.mounted) return;
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                const SnackBar(
+                                                  content: Text('Catatan dihapus.'),
+                                                  behavior:
+                                                      SnackBarBehavior.floating,
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

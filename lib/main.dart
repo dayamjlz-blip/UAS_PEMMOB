@@ -112,14 +112,15 @@ class DapurKosApp extends StatelessWidget {
           },
         ),
       ],
-      child: Consumer<RecipeProvider>(
-        builder: (context, recipeProvider, _) {
+      child: Selector<RecipeProvider, ThemeMode>(
+        selector: (_, provider) => provider.themeMode,
+        builder: (context, themeMode, _) {
           return MaterialApp(
             title: 'DapurKos',
             debugShowCheckedModeBanner: false,
             theme: _buildTheme(Brightness.light),
             darkTheme: _buildTheme(Brightness.dark),
-            themeMode: recipeProvider.themeMode,
+            themeMode: themeMode,
             home: const AuthGate(),
           );
         },

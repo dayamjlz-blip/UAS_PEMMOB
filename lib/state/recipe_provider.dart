@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
-import '../data/kos_recipes_data.dart';
 import '../models/favorite_model.dart';
 import '../models/recipe_model.dart';
 import '../models/recipe_note_model.dart';
@@ -16,7 +15,17 @@ import '../storage/preferences_helper.dart';
 typedef DraftMap = Map<String, dynamic>;
 
 class RecipeProvider extends ChangeNotifier {
-  static const List<String> defaultCategories = kosCategories;
+  /// Kategori asli TheMealDB ('Semua' = tanpa filter).
+  static const List<String> defaultCategories = [
+    'Semua',
+    'Chicken',
+    'Beef',
+    'Seafood',
+    'Vegetarian',
+    'Pasta',
+    'Breakfast',
+    'Dessert',
+  ];
 
   final ApiService apiService;
   final DatabaseHelper dbHelper;
@@ -27,7 +36,7 @@ class RecipeProvider extends ChangeNotifier {
   bool _isDarkMode = false;
   String _lastCategory = 'Semua';
   String _lastSearchQuery = '';
-  final List<String> _categories = List<String>.from(kosCategories);
+  final List<String> _categories = List<String>.from(defaultCategories);
   List<RecipeModel> _recentCache = [];
   List<FavoriteModel> _favorites = [];
   List<RecipeNoteModel> _notes = [];
@@ -51,9 +60,9 @@ class RecipeProvider extends ChangeNotifier {
     PreferencesHelper? prefsHelper,
     this.firestoreService,
     this.fcmService,
-  }) : apiService = apiService ?? ApiService(),
-       dbHelper = dbHelper ?? DatabaseHelper.instance,
-       prefsHelper = prefsHelper ?? PreferencesHelper();
+  })  : apiService = apiService ?? ApiService(),
+        dbHelper = dbHelper ?? DatabaseHelper.instance,
+        prefsHelper = prefsHelper ?? PreferencesHelper();
 
   bool get isDarkMode => _isDarkMode;
   ThemeMode get themeMode => _isDarkMode ? ThemeMode.dark : ThemeMode.light;
@@ -82,9 +91,8 @@ class RecipeProvider extends ChangeNotifier {
     try {
       _isDarkMode = await prefsHelper.getIsDarkMode();
       final savedCategory = await prefsHelper.getLastCategory();
-      _lastCategory = _categories.contains(savedCategory)
-          ? savedCategory
-          : 'Semua';
+      _lastCategory =
+          _categories.contains(savedCategory) ? savedCategory : 'Semua';
       _lastSearchQuery = await prefsHelper.getLastSearchQuery();
       _submittedDrafts = await prefsHelper.getSubmittedDrafts();
     } catch (e) {
@@ -135,58 +143,54 @@ class RecipeProvider extends ChangeNotifier {
       await syncWithCloud();
       if (_isDisposed || _boundUserId != uid) return;
 
-      _favoritesSub = firestoreService!
-          .watchFavorites(uid, serverOnly: true)
-          .listen(
-            (remoteList) async {
-              if (_isDisposed || _boundUserId != uid) return;
-              for (final item in remoteList) {
-                final localIndex = _favorites.indexWhere(
-                  (f) => f.id == item.id,
-                );
-                final hasPendingLocal =
-                    localIndex != -1 &&
-                    _favorites[localIndex].syncStatus == 'pending';
-                if (!hasPendingLocal) {
-                  await dbHelper.upsertFavorite(
-                    item.copyWith(userId: uid, syncStatus: 'synced'),
-                  );
-                }
-              }
-              // Hapus lokal yang sudah dihapus dari perangkat lain.
-              final remoteIds = remoteList.map((f) => f.id).toSet();
-              for (final f in await dbHelper.getFavorites(userId: uid)) {
-                if (f.syncStatus == 'synced' && !remoteIds.contains(f.id)) {
-                  await dbHelper.deleteFavorite(f.id, userId: uid);
-                }
-              }
-              _favorites = await dbHelper.getFavorites(userId: uid);
-              _syncMessage = 'Tersinkronisasi dengan Cloud Firestore';
-              _safeNotify();
-              if (pendingCount > 0) await syncWithCloud();
-            },
-            onError: (Object error) {
-              _syncMessage = 'Offline / gagal memantau Firestore';
-              _safeNotify();
-            },
-          );
-
-      _notesSub = firestoreService!.watchNotes(uid, serverOnly: true).listen((
-        remoteNotes,
-      ) async {
-        if (_isDisposed || _boundUserId != uid) return;
-        for (final note in remoteNotes) {
-          await dbHelper.upsertNote(note.copyWith(userId: uid));
-        }
-        final remoteIds = remoteNotes.map((n) => n.id).toSet();
-        for (final n in await dbHelper.getAllNotes(userId: uid)) {
-          if (!remoteIds.contains(n.id)) {
-            await dbHelper.deleteNote(n.id, userId: uid);
+      _favoritesSub = firestoreService!.watchFavorites(uid, serverOnly: true).listen(
+        (remoteList) async {
+          if (_isDisposed || _boundUserId != uid) return;
+          for (final item in remoteList) {
+            final localIndex = _favorites.indexWhere((f) => f.id == item.id);
+            final hasPendingLocal = localIndex != -1 &&
+                _favorites[localIndex].syncStatus == 'pending';
+            if (!hasPendingLocal) {
+              await dbHelper.upsertFavorite(
+                item.copyWith(userId: uid, syncStatus: 'synced'),
+              );
+            }
           }
-        }
-        _notes = await dbHelper.getAllNotes(userId: uid);
-        _safeNotify();
-      }, onError: (_) {});
+          // Hapus lokal yang sudah dihapus dari perangkat lain.
+          final remoteIds = remoteList.map((f) => f.id).toSet();
+          for (final f in await dbHelper.getFavorites(userId: uid)) {
+            if (f.syncStatus == 'synced' && !remoteIds.contains(f.id)) {
+              await dbHelper.deleteFavorite(f.id, userId: uid);
+            }
+          }
+          _favorites = await dbHelper.getFavorites(userId: uid);
+          _syncMessage = 'Tersinkronisasi dengan Cloud Firestore';
+          _safeNotify();
+          if (pendingCount > 0) await syncWithCloud();
+        },
+        onError: (Object error) {
+          _syncMessage = 'Offline / gagal memantau Firestore';
+          _safeNotify();
+        },
+      );
+
+      _notesSub = firestoreService!.watchNotes(uid, serverOnly: true).listen(
+        (remoteNotes) async {
+          if (_isDisposed || _boundUserId != uid) return;
+          for (final note in remoteNotes) {
+            await dbHelper.upsertNote(note.copyWith(userId: uid));
+          }
+          final remoteIds = remoteNotes.map((n) => n.id).toSet();
+          for (final n in await dbHelper.getAllNotes(userId: uid)) {
+            if (!remoteIds.contains(n.id)) {
+              await dbHelper.deleteNote(n.id, userId: uid);
+            }
+          }
+          _notes = await dbHelper.getAllNotes(userId: uid);
+          _safeNotify();
+        },
+        onError: (_) {},
+      );
 
       if (fcmService != null) {
         final token = await fcmService!.initializeForUser(
@@ -227,70 +231,68 @@ class RecipeProvider extends ChangeNotifier {
     String category = '',
   }) async {
     final cleanQuery = query.trim();
-    final targetCategory = category.trim().isNotEmpty
-        ? category.trim()
-        : _lastCategory;
+    final targetCategory =
+        category.trim().isNotEmpty ? category.trim() : _lastCategory;
 
     if (cleanQuery.isNotEmpty) {
       _lastSearchQuery = cleanQuery;
       await prefsHelper.setLastSearchQuery(cleanQuery);
-      return _withRemote(cleanQuery, searchKosRecipes(cleanQuery));
+      return _fromApi(
+        cacheKey: cleanQuery,
+        request: () => apiService.searchRecipes(cleanQuery),
+      );
     }
 
-    final validCategory = _categories.contains(targetCategory)
-        ? targetCategory
-        : 'Semua';
+    final validCategory =
+        _categories.contains(targetCategory) ? targetCategory : 'Semua';
     _lastCategory = validCategory;
     _lastSearchQuery = '';
     await prefsHelper.setLastCategory(validCategory);
     await prefsHelper.setLastSearchQuery('');
 
-    final local = filterKosRecipesByCategory(validCategory);
-    // Kategori berbahasa Indonesia tidak ada di TheMealDB.
-    return validCategory == 'Semua' ? _withRemote('', local) : local;
+    final isAll = validCategory == 'Semua';
+    return _fromApi(
+      cacheKey: isAll ? '' : validCategory,
+      request: () => isAll
+          ? apiService.searchRecipes('')
+          : apiService.getRecipesByCategory(validCategory),
+    );
   }
 
-  /// Gabungkan resep lokal dengan hasil GET TheMealDB (offline-first).
-  Future<List<RecipeModel>> _withRemote(
-    String query,
-    List<RecipeModel> local,
-  ) async {
-    List<RecipeModel> remote;
+  /// GET dari TheMealDB; jika gagal, pakai cache SQLite (offline-first).
+  Future<List<RecipeModel>> _fromApi({
+    required String cacheKey,
+    required Future<List<RecipeModel>> Function() request,
+  }) async {
+    List<RecipeModel> results;
     try {
-      remote = await apiService.searchRecipes(query);
-      if (remote.isNotEmpty) {
-        try {
-          await dbHelper.cacheSearchResults(remote, query: query);
-        } catch (e) {
-          debugPrint('Gagal menyimpan cache: $e');
-        }
+      results = await request();
+      try {
+        await dbHelper.cacheSearchResults(results, query: cacheKey);
+      } catch (e) {
+        debugPrint('Gagal menyimpan cache: $e');
       }
     } on ApiException {
       try {
-        remote = await dbHelper.getSearchCache(query: query, limit: 30);
+        results = await dbHelper.getSearchCache(query: cacheKey, limit: 30);
       } catch (_) {
-        remote = [];
+        results = [];
       }
-      // Tanpa data sama sekali: biarkan FutureBuilder menampilkan error.
-      if (local.isEmpty && remote.isEmpty) rethrow;
+      // Cache juga kosong: biarkan FutureBuilder menampilkan error.
+      if (results.isEmpty) rethrow;
     }
+
     try {
       _recentCache = await dbHelper.getSearchCache(limit: 20);
       _safeNotify();
     } catch (e) {
       debugPrint('Gagal membaca cache: $e');
     }
-
-    final localIds = local.map((r) => r.id).toSet();
-    return [...local, ...remote.where((r) => !localIds.contains(r.id))];
+    return results;
   }
 
   Future<RecipeModel> getRecipeDetail(RecipeModel baseRecipe) async {
     if (baseRecipe.hasFullDetails) return baseRecipe;
-
-    if (baseRecipe.isLocalKos) {
-      return findKosRecipeById(baseRecipe.id) ?? baseRecipe;
-    }
 
     final favIndex = _favorites.indexWhere((f) => f.id == baseRecipe.id);
     if (favIndex != -1) {
@@ -349,15 +351,10 @@ class RecipeProvider extends ChangeNotifier {
     if (_boundUserId != null && firestoreService != null) {
       try {
         await firestoreService!.upsertFavorite(_boundUserId!, newFav);
-        await dbHelper.updateFavoriteSyncStatus(
-          newFav.id,
-          'synced',
-          userId: uid,
-        );
+        await dbHelper.updateFavoriteSyncStatus(newFav.id, 'synced',
+            userId: uid);
         _favorites = _favorites
-            .map(
-              (f) => f.id == newFav.id ? f.copyWith(syncStatus: 'synced') : f,
-            )
+            .map((f) => f.id == newFav.id ? f.copyWith(syncStatus: 'synced') : f)
             .toList();
         _syncMessage = 'Tersinkronisasi dengan Cloud Firestore';
       } catch (_) {
@@ -369,8 +366,9 @@ class RecipeProvider extends ChangeNotifier {
   }
 
   /// Stream realtime Firestore untuk StreamBuilder (null jika belum login).
-  Stream<List<RecipeNoteModel>>? notesStream() =>
-      _boundUserId == null ? null : firestoreService?.watchNotes(_boundUserId!);
+  Stream<List<RecipeNoteModel>>? notesStream() => _boundUserId == null
+      ? null
+      : firestoreService?.watchNotes(_boundUserId!);
 
   List<RecipeNoteModel> notesForRecipe(String recipeId) =>
       _notes.where((note) => note.recipeId == recipeId).toList();
@@ -431,7 +429,8 @@ class RecipeProvider extends ChangeNotifier {
       final pending = await dbHelper.getPendingFavorites(userId: uid);
       for (final fav in pending) {
         await firestoreService!.upsertFavorite(uid, fav);
-        await dbHelper.updateFavoriteSyncStatus(fav.id, 'synced', userId: uid);
+        await dbHelper.updateFavoriteSyncStatus(fav.id, 'synced',
+            userId: uid);
       }
       _favorites = await dbHelper.getFavorites(userId: uid);
       _syncMessage = pending.isEmpty

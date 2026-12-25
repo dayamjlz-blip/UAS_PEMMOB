@@ -5,16 +5,19 @@ class FakeDatabaseHelper implements DatabaseHelper {
   final List<RecipeModel> cache = [];
 
   @override
-  Future<void> cacheSearchResults(List<RecipeModel> recipes,
-      {required String query}) async {
+  Future<void> cacheSearchResults(
+    List<RecipeModel> recipes, {
+    required String query,
+  }) async {
     cache.addAll(recipes);
   }
 
   @override
-  Future<List<RecipeModel>> getSearchCache(
-          {String? query, int limit = 20}) async =>
-      cache.take(limit).toList();
+  Future<List<RecipeModel>> getSearchCache({
+    String? query,
+    int limit = 20,
+  }) async => cache.take(limit).toList();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}fl
+}

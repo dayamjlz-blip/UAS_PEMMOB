@@ -28,11 +28,9 @@ class ApiService {
   final bool _ownsClient;
   final Duration timeout;
 
-  ApiService({
-    http.Client? client,
-    this.timeout = defaultTimeout,
-  })  : _client = client ?? http.Client(),
-        _ownsClient = client == null;
+  ApiService({http.Client? client, this.timeout = defaultTimeout})
+    : _client = client ?? http.Client(),
+      _ownsClient = client == null;
 
   Future<ApiJsonMap> _getJson(Uri uri) async {
     try {
@@ -67,11 +65,9 @@ class ApiService {
   }
 
   Future<List<RecipeModel>> searchRecipes(String query) async {
-    final uri = Uri.https(
-      _mealDbHost,
-      '$_mealDbBasePath/search.php',
-      {'s': query.trim()},
-    );
+    final uri = Uri.https(_mealDbHost, '$_mealDbBasePath/search.php', {
+      's': query.trim(),
+    });
     final data = await _getJson(uri);
     final meals = data['meals'];
     if (meals is! List) return [];
@@ -81,27 +77,25 @@ class ApiService {
 
   Future<List<RecipeModel>> getRecipesByCategory(String category) async {
     final cleanCategory = category.trim();
-    final uri = Uri.https(
-      _mealDbHost,
-      '$_mealDbBasePath/filter.php',
-      {'c': cleanCategory},
-    );
+    final uri = Uri.https(_mealDbHost, '$_mealDbBasePath/filter.php', {
+      'c': cleanCategory,
+    });
     final data = await _getJson(uri);
     final meals = data['meals'];
     if (meals is! List) return [];
 
     return meals
         .whereType<ApiJsonMap>()
-        .map((item) => RecipeModel.fromJson(item, fallbackCategory: cleanCategory))
+        .map(
+          (item) => RecipeModel.fromJson(item, fallbackCategory: cleanCategory),
+        )
         .toList();
   }
 
   Future<RecipeModel?> getRecipeDetail(String id) async {
-    final uri = Uri.https(
-      _mealDbHost,
-      '$_mealDbBasePath/lookup.php',
-      {'i': id.trim()},
-    );
+    final uri = Uri.https(_mealDbHost, '$_mealDbBasePath/lookup.php', {
+      'i': id.trim(),
+    });
     final data = await _getJson(uri);
     final meals = data['meals'];
     if (meals is! List || meals.isEmpty) return null;
@@ -136,7 +130,8 @@ class ApiService {
       'category': category.trim(),
       'ingredients': ingredients.trim(),
       'instructions': instructions.trim(),
-      'body': 'Kategori: ${category.trim()}\n'
+      'body':
+          'Kategori: ${category.trim()}\n'
           'Bahan:\n${ingredients.trim()}\n'
           'Langkah:\n${instructions.trim()}',
       'userId': 1,
@@ -184,5 +179,31 @@ class ApiService {
     if (_ownsClient) {
       _client.close();
     }
+  }
+}
+
+Future<int?> fetchIngredientCountById(String id) async {
+  try {
+    final uri = Uri.parse(
+      'https://www.themealdb.com/api/json/v1/1/lookup.php?i=$id',
+    );
+    final response = await http.get(uri).timeout(const Duration(seconds: 10));
+    if (response.statusCode != 200) return null;
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final meals = data['meals'];
+    if (meals is! List || meals.isEmpty) return null;
+
+    final meal = meals.first as Map<String, dynamic>;
+    int count = 0;
+    for (int i = 1; i <= 20; i++) {
+      final raw = meal['strIngredient$i'];
+      if (raw is String && raw.trim().isNotEmpty) {
+        count++;
+      }
+    }
+    return count;
+  } catch (_) {
+    return null;
   }
 }

@@ -31,10 +31,12 @@ class _SearchPageState extends State<SearchPage> {
     super.initState();
     final provider = context.read<RecipeProvider>();
     final rawCategory = widget.requestedCategory ?? provider.lastCategory;
-    _activeCategory =
-        provider.categories.contains(rawCategory) ? rawCategory : 'Semua';
-    _activeQuery =
-        widget.requestedCategory != null ? '' : provider.lastSearchQuery;
+    _activeCategory = provider.categories.contains(rawCategory)
+        ? rawCategory
+        : 'Semua';
+    _activeQuery = widget.requestedCategory != null
+        ? ''
+        : provider.lastSearchQuery;
     _searchController.text = _activeQuery;
     _triggerSearch(query: _activeQuery, category: _activeCategory);
   }
@@ -96,10 +98,7 @@ class _SearchPageState extends State<SearchPage> {
         scrolledUnderElevation: 0,
         title: Text(
           'Cari Resep',
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            color: palette.title,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w800, color: palette.title),
         ),
       ),
       body: Column(
@@ -116,10 +115,7 @@ class _SearchPageState extends State<SearchPage> {
                   _triggerSearch(query: value, category: _activeCategory),
               decoration: InputDecoration(
                 hintText: 'Cari menu atau bahan...',
-                hintStyle: TextStyle(
-                  fontSize: 14,
-                  color: palette.subtitle,
-                ),
+                hintStyle: TextStyle(fontSize: 14, color: palette.subtitle),
                 prefixIcon: Icon(Icons.search_rounded, color: palette.brand),
                 filled: true,
                 fillColor: palette.inputBg,
@@ -183,8 +179,9 @@ class _SearchPageState extends State<SearchPage> {
                     category,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                       color: isSelected ? palette.brand : palette.subtitle,
                     ),
                   ),
@@ -284,11 +281,11 @@ class _SearchPageState extends State<SearchPage> {
                           physics: const NeverScrollableScrollPhysics(),
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 14,
-                            childAspectRatio: 0.68,
-                          ),
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 14,
+                                childAspectRatio: 0.68,
+                              ),
                           itemCount: cached.length,
                           itemBuilder: (context, index) => _RecipeGridCard(
                             recipe: cached[index],
@@ -330,7 +327,7 @@ class _SearchPageState extends State<SearchPage> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Coba kata kunci menu atau bahan lain seperti "telur", "tahu", "kangkung", atau "nasi".',
+                            'Coba kata kunci menu atau bahan lain dalam bahasa Inggris seperti "chicken", "egg", "beef", atau "rice".',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: palette.subtitle),
                           ),
@@ -367,11 +364,11 @@ class _SearchPageState extends State<SearchPage> {
                         sliver: SliverGrid(
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 14,
-                            childAspectRatio: 0.68,
-                          ),
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 14,
+                                childAspectRatio: 0.68,
+                              ),
                           delegate: SliverChildBuilderDelegate(
                             (context, index) => _RecipeGridCard(
                               recipe: recipes[index],
@@ -413,10 +410,8 @@ class _SectionHeader extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: palette.title,
-                ),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800, color: palette.title),
           ),
         ),
         Text(
@@ -436,55 +431,63 @@ class _RecipeGridCard extends StatelessWidget {
   final RecipeModel recipe;
   final _SearchPalette palette;
 
-  const _RecipeGridCard({
-    required this.recipe,
-    required this.palette,
-  });
+  const _RecipeGridCard({required this.recipe, required this.palette});
 
   IconData _categoryIcon(String category) {
     switch (category.trim().toLowerCase()) {
+      case 'chicken':
+        return Icons.restaurant_outlined;
+      case 'beef':
+        return Icons.lunch_dining_outlined;
+      case 'seafood':
+        return Icons.set_meal_outlined;
+      case 'vegetarian':
       case 'sayur':
         return Icons.eco_outlined;
-      case 'berkuah':
-        return Icons.soup_kitchen_outlined;
+      case 'pasta':
       case 'mi & nasi':
         return Icons.ramen_dining_outlined;
+      case 'breakfast':
       case 'lauk hemat':
         return Icons.egg_alt_outlined;
+      case 'dessert':
+        return Icons.cake_outlined;
+      case 'berkuah':
+        return Icons.soup_kitchen_outlined;
       default:
         return Icons.restaurant_menu_outlined;
     }
   }
 
-  /// Perkiraan waktu masak praktis untuk menu kos.
+  /// Perkiraan waktu masak praktis.
   String _estimateMinutes(RecipeModel item) {
     switch (item.id) {
-      case 'kos_003': // Tumis Kangkung Terasi
-      case 'kos_005': // Indomie Nyemek
-      case 'kos_008': // Sayur Bening Bayam
-      case 'kos_011': // Nasi Telur Kecap
-      case 'kos_018': // Telur Dadar Daun Bawang
-      case 'kos_020': // Tumis Kangkung
-      case 'kos_023': // Nasi Goreng Bawang
+      case 'kos_003':
+      case 'kos_005':
+      case 'kos_008':
+      case 'kos_011':
+      case 'kos_018':
+      case 'kos_020':
+      case 'kos_023':
         return '10 mnt';
-      case 'kos_001': // Nasi Goreng Kampung
-      case 'kos_002': // Telur Dadar Krispi
-      case 'kos_004': // Sop Tahu Bakso
-      case 'kos_013': // Tahu Crispy
-      case 'kos_014': // Mi Goreng Sayur
-      case 'kos_015': // Perkedel Tahu
-      case 'kos_019': // Nasi Goreng Teri
-      case 'kos_022': // Bihun Goreng
+      case 'kos_001':
+      case 'kos_002':
+      case 'kos_004':
+      case 'kos_013':
+      case 'kos_014':
+      case 'kos_015':
+      case 'kos_019':
+      case 'kos_022':
         return '15 mnt';
-      case 'kos_007': // Tempe Orek Kecap
-      case 'kos_010': // Telur Balado
-      case 'kos_012': // Tumis Sosis Kentang
-      case 'kos_016': // Sayur Sop Ekonomis
-      case 'kos_017': // Tempe Orek Pedas
+      case 'kos_007':
+      case 'kos_010':
+      case 'kos_012':
+      case 'kos_016':
+      case 'kos_017':
         return '20 mnt';
-      case 'kos_006': // Ayam Kecap
-      case 'kos_009': // Soto Ayam
-      case 'kos_021': // Ayam Suwir Kecap
+      case 'kos_006':
+      case 'kos_009':
+      case 'kos_021':
         return '25 mnt';
       default:
         return '20 mnt';
@@ -493,8 +496,15 @@ class _RecipeGridCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<RecipeProvider>();
-    final isFav = provider.isFavorite(recipe.id);
+    final isFav = context.select<RecipeProvider, bool>(
+      (p) => p.isFavorite(recipe.id),
+    );
+    final ingredientCount = context.select<RecipeProvider, int?>(
+      (p) => p.getIngredientCount(recipe),
+    );
+    final ingredientLabel = ingredientCount == null
+        ? '... bahan'
+        : '$ingredientCount bahan';
 
     return Material(
       color: palette.cardBg,
@@ -507,9 +517,7 @@ class _RecipeGridCard extends StatelessWidget {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (_) => RecipeDetailPage(recipe: recipe),
-            ),
+            MaterialPageRoute(builder: (_) => RecipeDetailPage(recipe: recipe)),
           );
         },
         child: Column(
@@ -638,7 +646,7 @@ class _RecipeGridCard extends StatelessWidget {
                       const SizedBox(width: 3),
                       Flexible(
                         child: Text(
-                          '${recipe.ingredients.length} bahan',
+                          ingredientLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

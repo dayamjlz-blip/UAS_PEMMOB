@@ -12,6 +12,7 @@ class DatabaseHelper {
 
   static const String _dbName = 'dapur_kos.db';
   static const int _dbVersion = 3;
+  static const int maxSearchCacheItems = 30;
 
   static const String tableFavorites = 'favorites';
   static const String tableSearchCache = 'search_cache';
@@ -32,7 +33,7 @@ class DatabaseHelper {
   ''';
 
   static const String _createFavoritesTable = '''
-     CREATE TABLE $tableFavorites (
+    CREATE TABLE $tableFavorites (
       id TEXT NOT NULL,
       user_id TEXT NOT NULL,
       name TEXT NOT NULL,
@@ -45,7 +46,6 @@ class DatabaseHelper {
       PRIMARY KEY (id, user_id)
     )
   ''';
-
 
   Database? _database;
 
@@ -69,9 +69,7 @@ class DatabaseHelper {
 
   Future<void> _onCreate(Database db, int version) async {
     await db.execute(_createFavoritesTable);
-
     await db.execute(_createSearchCacheTable);
-
     await db.execute('''
       CREATE TABLE $tableRecipeNotes (
         id TEXT PRIMARY KEY,
@@ -91,12 +89,12 @@ class DatabaseHelper {
       await db.execute(_createSearchCacheTable);
     }
 
-  if (oldVersion < 3) {
+    if (oldVersion < 3) {
       await db.execute('ALTER TABLE $tableFavorites RENAME TO favorites_old');
       await db.execute(_createFavoritesTable);
       await db.execute('INSERT INTO $tableFavorites SELECT * FROM favorites_old');
       await db.execute('DROP TABLE favorites_old');
-}
+    }
   }
 
   // ===== FAVORITES =====
@@ -199,22 +197,25 @@ class DatabaseHelper {
     return rows.map(FavoriteModel.fromMap).toList();
   }
 
-  // ===== SEARCH CACHE (OFFLINE) =====
+  // ===== SEARCH CACHE (OFFLINE, MAKS. 30 RESEP) =====
 
   Future<void> cacheSearchResults(
     List<RecipeModel> recipes, {
     required String query,
   }) async {
-    if (recipes.isEmpty) return;
+    final validRecipes = recipes
+        .where((recipe) => recipe.id.isNotEmpty)
+        .take(maxSearchCacheItems)
+        .toList();
+    if (validRecipes.isEmpty) return;
+
     final db = await database;
     final now = DateTime.now().toIso8601String();
     final cleanQuery = query.trim();
 
     await db.transaction((txn) async {
-      for (final recipe in recipes) {
-        if (recipe.id.isEmpty) continue;
-
-        // Pertahankan detail lengkap lama jika data baru hanya ringkasan filter.
+      // Masukkan terbalik agar item urutan pertama tetap memiliki rowid terbaru.
+      for (final recipe in validRecipes.reversed) {
         final existingRows = await txn.query(
           tableSearchCache,
           where: 'id = ?',
@@ -223,8 +224,19 @@ class DatabaseHelper {
         );
 
         var mergedRecipe = recipe;
+        var effectiveQuery = cleanQuery;
+
         if (existingRows.isNotEmpty) {
-          final old = RecipeModel.fromCacheMap(existingRows.first);
+          final existing = existingRows.first;
+          final old = RecipeModel.fromCacheMap(existing);
+          final oldQuery = (existing['query'] ?? '').toString().trim();
+
+          // Pertahankan query lama jika penyimpanan berasal dari detail tanpa kata kunci.
+          if (effectiveQuery.isEmpty && oldQuery.isNotEmpty) {
+            effectiveQuery = oldQuery;
+          }
+
+          // Pertahankan detail lengkap lama jika data baru hanya ringkasan filter.
           mergedRecipe = recipe.copyWith(
             category:
                 recipe.category.isNotEmpty ? recipe.category : old.category,
@@ -242,7 +254,7 @@ class DatabaseHelper {
 
         await txn.insert(
           tableSearchCache,
-          mergedRecipe.toCacheMap(query: cleanQuery, cachedAt: now),
+          mergedRecipe.toCacheMap(query: effectiveQuery, cachedAt: now),
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
       }
@@ -252,8 +264,8 @@ class DatabaseHelper {
         DELETE FROM $tableSearchCache
         WHERE id NOT IN (
           SELECT id FROM $tableSearchCache
-          ORDER BY cached_at DESC
-          LIMIT 30
+          ORDER BY cached_at DESC, rowid DESC
+          LIMIT $maxSearchCacheItems
         )
       ''');
     });
@@ -273,15 +285,17 @@ class DatabaseHelper {
 
   Future<List<RecipeModel>> getSearchCache({
     String? query,
-    int limit = 20,
+    int limit = maxSearchCacheItems,
   }) async {
     final db = await database;
     final cleanQuery = query?.trim().toLowerCase() ?? '';
-    final pattern = '%$cleanQuery%';
-    final rows = cleanQuery.isEmpty
+    final effectiveQuery = cleanQuery == 'semua' ? '' : cleanQuery;
+    final pattern = '%$effectiveQuery%';
+
+    final rows = effectiveQuery.isEmpty
         ? await db.query(
             tableSearchCache,
-            orderBy: 'cached_at DESC',
+            orderBy: 'cached_at DESC, rowid DESC',
             limit: limit,
           )
         : await db.query(
@@ -289,10 +303,18 @@ class DatabaseHelper {
             where:
                 'LOWER(query) LIKE ? OR LOWER(name) LIKE ? OR LOWER(category) LIKE ? OR LOWER(ingredients) LIKE ?',
             whereArgs: [pattern, pattern, pattern, pattern],
-            orderBy: 'cached_at DESC',
+            orderBy: 'cached_at DESC, rowid DESC',
             limit: limit,
           );
     return rows.map(RecipeModel.fromCacheMap).toList();
+  }
+
+  Future<int> getSearchCacheCount() async {
+    final db = await database;
+    final rows = await db.rawQuery(
+      'SELECT COUNT(*) AS total FROM $tableSearchCache',
+    );
+    return Sqflite.firstIntValue(rows) ?? 0;
   }
 
   Future<int> clearSearchCache() async {

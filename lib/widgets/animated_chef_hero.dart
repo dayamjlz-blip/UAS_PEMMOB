@@ -1,9 +1,9 @@
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 /// Card hero bergaya ilustrasi hangat DapurKos.
-/// Semua elemen dekorasi bergerak halus, sedangkan teks di dalam [child] tetap diam.
+/// Semua elemen dekorasi bergerak halus dengan irama terpisah,
+/// sedangkan teks di dalam [child] tetap diam.
 class AnimatedHeroCard extends StatefulWidget {
   final Widget child;
   final Color baseColor;
@@ -12,7 +12,6 @@ class AnimatedHeroCard extends StatefulWidget {
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry? margin;
   final bool showCornerBadge;
-  final bool showCloche;
 
   const AnimatedHeroCard({
     super.key,
@@ -23,7 +22,6 @@ class AnimatedHeroCard extends StatefulWidget {
     this.padding = EdgeInsets.zero,
     this.margin,
     this.showCornerBadge = true,
-    this.showCloche = true,
   });
 
   @override
@@ -39,7 +37,7 @@ class _AnimatedHeroCardState extends State<AnimatedHeroCard>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 5600),
+      duration: const Duration(milliseconds: 6800),
     )..repeat();
   }
 
@@ -52,8 +50,8 @@ class _AnimatedHeroCardState extends State<AnimatedHeroCard>
   @override
   Widget build(BuildContext context) {
     final borderColor = widget.isDark
-        ? const Color(0xFF5D4030)
-        : Colors.white.withValues(alpha: 0.82);
+        ? const Color(0xFF5F4131)
+        : Colors.white.withValues(alpha: 0.88);
 
     return Container(
       margin: widget.margin,
@@ -64,12 +62,13 @@ class _AnimatedHeroCardState extends State<AnimatedHeroCard>
             decoration: BoxDecoration(
               color: widget.baseColor,
               borderRadius: widget.borderRadius,
-              border: Border.all(color: borderColor, width: 1.5),
+              border: Border.all(color: borderColor, width: 1.7),
               boxShadow: [
                 BoxShadow(
-                  color:
-                      (widget.isDark ? Colors.black : const Color(0xFF944E2B))
-                          .withValues(alpha: widget.isDark ? 0.28 : 0.09),
+                  color: (widget.isDark
+                          ? Colors.black
+                          : const Color(0xFF964F2A))
+                      .withValues(alpha: widget.isDark ? 0.30 : 0.11),
                   blurRadius: 18,
                   offset: const Offset(0, 7),
                 ),
@@ -79,7 +78,6 @@ class _AnimatedHeroCardState extends State<AnimatedHeroCard>
               borderRadius: widget.borderRadius,
               child: Stack(
                 children: [
-                  // Latar gradasi hangat, bintik bokeh, ombak bawah & sheen lembut
                   Positioned.fill(
                     child: IgnorePointer(
                       child: RepaintBoundary(
@@ -93,45 +91,25 @@ class _AnimatedHeroCardState extends State<AnimatedHeroCard>
                       ),
                     ),
                   ),
-
-                  // Tudung saji metalik beranimasi di pojok kiri bawah
-                  if (widget.showCloche)
-                    Positioned(
-                      left: 4,
-                      bottom: 4,
-                      child: IgnorePointer(
-                        child: RepaintBoundary(
-                          child: SizedBox(
-                            width: 56,
-                            height: 44,
-                            child: CustomPaint(
-                              painter: _ClochePainter(
-                                animation: _controller,
-                                isDark: widget.isDark,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                  // Isi card (teks & tombol berada di sini agar tetap statis dan tajam)
-                  Padding(padding: widget.padding, child: widget.child),
+                  Padding(
+                    padding: widget.padding,
+                    child: widget.child,
+                  ),
                 ],
               ),
             ),
           ),
 
-          // Bubble bulat bintang emas di sudut kanan atas
+          // Bubble bulat bintang emas di sudut kanan atas (di luar ClipRRect)
           if (widget.showCornerBadge)
             Positioned(
-              top: -6,
-              right: -4,
+              top: -8,
+              right: -5,
               child: IgnorePointer(
                 child: RepaintBoundary(
                   child: SizedBox(
-                    width: 44,
-                    height: 44,
+                    width: 46,
+                    height: 46,
                     child: CustomPaint(
                       painter: _CornerSparkleBadgePainter(
                         animation: _controller,
@@ -162,49 +140,51 @@ class _HeroBackdropPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = animation.value;
+    final omega = t * 2 * math.pi;
     final w = size.width;
     final h = size.height;
     final rect = Offset.zero & size;
 
-    // 1. Gradasi lembut krem-peach (atau cokelat hangat saat dark mode)
+    // 1. Gradasi lembut krem-peach hangat
     final gradient = isDark
         ? LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
               baseColor,
-              const Color(0xFF34221A),
-              const Color(0xFF281A14),
+              const Color(0xFF332119),
+              const Color(0xFF261812),
             ],
           )
         : const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFFF3E6), Color(0xFFFDE4CE), Color(0xFFFBD9BC)],
+            colors: [
+              Color(0xFFFFF5EA),
+              Color(0xFFFEE5CE),
+              Color(0xFFFAD7B8),
+            ],
           );
     canvas.drawRect(rect, Paint()..shader = gradient.createShader(rect));
 
-    // 2. Bintik/oval lembut mengambang di latar belakang
+    // 2. Bokeh oval halus bergerak paralaks
     final spotColor = isDark
-        ? const Color(0xFF6B4834).withValues(alpha: 0.24)
-        : const Color(0xFFF5C99E).withValues(alpha: 0.34);
+        ? const Color(0xFF704A35).withValues(alpha: 0.25)
+        : const Color(0xFFF4C598).withValues(alpha: 0.34);
     final spotPaint = Paint()..color = spotColor;
-    final spots =
-        <
-          (double x, double y, double rx, double ry, double angle, double phase)
-        >[
-          (0.11, 0.24, 18, 9, -0.35, 0.0),
-          (0.32, 0.09, 15, 7, 0.20, 1.1),
-          (0.49, 0.14, 12, 6, -0.45, 2.2),
-          (0.42, 0.36, 16, 8, 0.25, 3.0),
-          (0.55, 0.56, 14, 7, -0.25, 4.1),
-          (0.24, 0.72, 13, 6.5, 0.35, 5.0),
-          (0.68, 0.12, 11, 5.5, -0.20, 1.8),
-          (0.82, 0.80, 16, 7.5, -0.30, 3.7),
-        ];
+    const spots = <(double x, double y, double rx, double ry, double angle, double phase)>[
+      (0.11, 0.22, 18, 8.5, -0.35, 0.0),
+      (0.32, 0.10, 15, 7, 0.22, 1.2),
+      (0.50, 0.15, 13, 6, -0.45, 2.3),
+      (0.41, 0.37, 17, 8, 0.28, 3.1),
+      (0.54, 0.56, 15, 7, -0.24, 4.0),
+      (0.24, 0.72, 14, 6.5, 0.34, 5.1),
+      (0.68, 0.11, 11, 5.5, -0.18, 1.9),
+      (0.84, 0.78, 16, 7.5, -0.28, 3.8),
+    ];
     for (final s in spots) {
-      final dx = math.sin(t * 2 * math.pi + s.$6) * 4.5;
-      final dy = math.cos(t * 2 * math.pi + s.$6 * 1.3) * 3.5;
+      final dx = math.sin(omega + s.$6) * 5.0;
+      final dy = math.cos(omega + s.$6 * 1.3) * 3.8;
       canvas.save();
       canvas.translate(w * s.$1 + dx, h * s.$2 + dy);
       canvas.rotate(s.$5);
@@ -215,106 +195,108 @@ class _HeroBackdropPainter extends CustomPainter {
       canvas.restore();
     }
 
-    // 3. Kilau diagonal sangat lembut pada background (di bawah teks)
-    if (t < 0.36) {
-      final progress = t / 0.36;
-      final sx = -w * 0.35 + progress * w * 1.75;
+    // 3. Kilau cahaya lembut melintas perlahan
+    if (t < 0.34) {
+      final p = Curves.easeInOut.transform(t / 0.34);
+      final sx = -w * 0.35 + p * w * 1.75;
       canvas.save();
       canvas.translate(sx, h / 2);
       canvas.rotate(0.28);
       final sheenRect = Rect.fromCenter(
         center: Offset.zero,
-        width: 72,
-        height: h * 1.7,
+        width: 78,
+        height: h * 1.75,
       );
-      final sheenPaint = Paint()
-        ..shader = LinearGradient(
-          colors: [
-            Colors.white.withValues(alpha: 0.0),
-            Colors.white.withValues(alpha: isDark ? 0.05 : 0.20),
-            Colors.white.withValues(alpha: 0.0),
-          ],
-        ).createShader(sheenRect);
-      canvas.drawRect(sheenRect, sheenPaint);
+      canvas.drawRect(
+        sheenRect,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
+              Colors.white.withValues(alpha: 0.0),
+              Colors.white.withValues(alpha: isDark ? 0.05 : 0.22),
+              Colors.white.withValues(alpha: 0.0),
+            ],
+          ).createShader(sheenRect),
+      );
       canvas.restore();
     }
 
-    // 4. Ombak emas lembut di sudut kiri bawah & kanan bawah (bergerak pelan)
-    final waveShift = math.sin(t * 2 * math.pi) * 6.0;
-    final waveShift2 = math.cos(t * 2 * math.pi + 0.8) * 5.0;
+    // 4. Ombak emas lembut di sudut kiri bawah & kanan bawah (mengalun berlawanan)
+    final wave1 = math.sin(omega) * 6.5;
+    final wave2 = math.cos(omega + 0.9) * 5.0;
 
     final leftWaveBack = Path()
-      ..moveTo(0, h * 0.56 + waveShift * 0.5)
+      ..moveTo(0, h * 0.57 + wave1 * 0.45)
       ..cubicTo(
         w * 0.09,
-        h * 0.58 + waveShift,
+        h * 0.60 + wave1,
         w * 0.14,
-        h * 0.82 + waveShift2,
-        w * 0.34,
+        h * 0.83 + wave2,
+        w * 0.35,
         h,
       )
       ..lineTo(0, h)
       ..close();
 
     final leftWaveFront = Path()
-      ..moveTo(0, h * 0.66 - waveShift * 0.4)
+      ..moveTo(0, h * 0.67 - wave1 * 0.35)
       ..cubicTo(
         w * 0.08,
-        h * 0.72 + waveShift2 * 0.6,
+        h * 0.72 + wave2 * 0.6,
         w * 0.15,
-        h * 0.87 - waveShift * 0.5,
-        w * 0.28,
+        h * 0.88 - wave1 * 0.4,
+        w * 0.27,
         h,
       )
       ..lineTo(0, h)
       ..close();
 
     final rightWaveBack = Path()
-      ..moveTo(w, h * 0.48 - waveShift * 0.5)
+      ..moveTo(w, h * 0.48 - wave1 * 0.45)
       ..cubicTo(
         w * 0.89,
-        h * 0.56 + waveShift2,
-        w * 0.86,
-        h * 0.79 - waveShift,
-        w * 0.60,
+        h * 0.56 + wave2,
+        w * 0.85,
+        h * 0.80 - wave1,
+        w * 0.59,
         h,
       )
       ..lineTo(w, h)
       ..close();
 
     final rightWaveFront = Path()
-      ..moveTo(w, h * 0.62 + waveShift2 * 0.5)
+      ..moveTo(w, h * 0.61 + wave2 * 0.45)
       ..cubicTo(
         w * 0.90,
-        h * 0.70 - waveShift * 0.6,
+        h * 0.69 - wave1 * 0.55,
         w * 0.82,
-        h * 0.86 + waveShift2 * 0.5,
-        w * 0.66,
+        h * 0.86 + wave2 * 0.5,
+        w * 0.67,
         h,
       )
       ..lineTo(w, h)
       ..close();
 
-    final waveBackPaint = Paint()
+    final backPaint = Paint()
       ..color = isDark
-          ? const Color(0xFF7D4929).withValues(alpha: 0.45)
-          : const Color(0xFFF6BD76).withValues(alpha: 0.72);
-    final waveFrontPaint = Paint()
+          ? const Color(0xFF834C2B).withValues(alpha: 0.46)
+          : const Color(0xFFF7BC72).withValues(alpha: 0.78);
+    final frontPaint = Paint()
       ..color = isDark
-          ? const Color(0xFF945630).withValues(alpha: 0.36)
-          : const Color(0xFFEE9F4F).withValues(alpha: 0.55);
+          ? const Color(0xFF9E5D34).withValues(alpha: 0.36)
+          : const Color(0xFFEF9E49).withValues(alpha: 0.58);
 
-    canvas.drawPath(leftWaveBack, waveBackPaint);
-    canvas.drawPath(rightWaveBack, waveBackPaint);
-    canvas.drawPath(leftWaveFront, waveFrontPaint);
-    canvas.drawPath(rightWaveFront, waveFrontPaint);
+    canvas.drawPath(leftWaveBack, backPaint);
+    canvas.drawPath(rightWaveBack, backPaint);
+    canvas.drawPath(leftWaveFront, frontPaint);
+    canvas.drawPath(rightWaveFront, frontPaint);
 
-    // 5. Pita melengkung lembut di tepi atas-bawah untuk kesan glossy
+    // 5. Highlight tepi atas bergaya glossy
     canvas.drawLine(
-      Offset(w * 0.08, 1.5),
-      Offset(w * 0.92, 1.5),
+      Offset(w * 0.08, 1.4),
+      Offset(w * 0.92, 1.4),
       Paint()
-        ..color = Colors.white.withValues(alpha: isDark ? 0.10 : 0.65)
+        ..color = Colors.white.withValues(alpha: isDark ? 0.12 : 0.72)
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round,
     );
@@ -329,61 +311,63 @@ class _CornerSparkleBadgePainter extends CustomPainter {
   final Animation<double> animation;
   final bool isDark;
 
-  _CornerSparkleBadgePainter({required this.animation, required this.isDark})
-    : super(repaint: animation);
+  _CornerSparkleBadgePainter({
+    required this.animation,
+    required this.isDark,
+  }) : super(repaint: animation);
 
   @override
   void paint(Canvas canvas, Size size) {
     final t = animation.value;
-    final pulse = 1.0 + math.sin(t * 2 * math.pi * 2) * 0.06;
-    final starSpin = math.sin(t * 2 * math.pi) * 0.18;
-    final starScale = 0.88 + 0.18 * math.sin(t * 2 * math.pi * 2);
+    final omega = t * 2 * math.pi;
+    final bob = math.sin(omega * 2) * 1.8;
+    final pulse = 1.0 + math.sin(omega * 2) * 0.055;
+    final starSpin = math.sin(omega) * 0.22;
+    final starPop = 0.86 + 0.20 * math.sin(omega * 2 + 0.5);
 
     canvas.save();
-    canvas.scale(size.width / 44.0, size.height / 44.0);
-    canvas.translate(22, 22);
+    canvas.scale(size.width / 46.0, size.height / 46.0);
+    canvas.translate(23, 23 + bob);
     canvas.scale(pulse);
-    canvas.translate(-22, -22);
+    canvas.translate(-23, -23);
 
-    // Bayangan halus bubble putih
-    final bubblePath = Path()
-      ..addOval(Rect.fromCircle(center: const Offset(22, 21), radius: 17.5))
-      ..moveTo(9, 29)
-      ..lineTo(12, 36.5)
-      ..lineTo(19, 32.5)
+    final bubble = Path()
+      ..addOval(Rect.fromCircle(center: const Offset(23, 22), radius: 18.0))
+      ..moveTo(9.5, 30.5)
+      ..lineTo(12.2, 38.0)
+      ..lineTo(19.5, 34.0)
       ..close();
 
     canvas.drawPath(
-      bubblePath.shift(const Offset(0, 2.2)),
+      bubble.shift(const Offset(0, 2.4)),
       Paint()
-        ..color = const Color(0xFF944E2B).withValues(alpha: 0.16)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        ..color = const Color(0xFF944E2B).withValues(alpha: 0.18)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.5),
     );
     canvas.drawPath(
-      bubblePath,
+      bubble,
       Paint()..color = isDark ? const Color(0xFF4B3327) : Colors.white,
     );
     canvas.drawCircle(
-      const Offset(22, 21),
-      17.0,
+      const Offset(23, 22),
+      17.4,
       Paint()
         ..color = (isDark ? const Color(0xFF6B4834) : const Color(0xFFF3E2D2))
-            .withValues(alpha: 0.7)
+            .withValues(alpha: 0.75)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0,
     );
 
-    // Bintang 4-sudut emas berputar & berkedip halus
     canvas.save();
-    canvas.translate(22, 21);
+    canvas.translate(23, 22);
     canvas.rotate(starSpin);
-    canvas.scale(starScale);
+    canvas.scale(starPop);
     _drawFourPointStar(
       canvas,
       Offset.zero,
-      10.2,
-      const Color(0xFFFAB72C),
-      const Color(0xFFE08C1B),
+      10.6,
+      const Color(0xFFFFC12D),
+      const Color(0xFFDF8914),
     );
     canvas.restore();
 
@@ -395,122 +379,136 @@ class _CornerSparkleBadgePainter extends CustomPainter {
       oldDelegate.isDark != isDark;
 }
 
+/// Tudung saji metalik berdiri sendiri untuk diletakkan di dalam Row bawah
+/// agar tidak pernah tertutup tombol "Cari Resep Sekarang".
+/// Dilengkapi animasi tutup terangkat (*peek-a-boo*), uap aroma, dan kilau metalik.
+class AnimatedCloche extends StatefulWidget {
+  final double width;
+  final double height;
+  final bool isDark;
+
+  const AnimatedCloche({
+    super.key,
+    this.width = 56,
+    this.height = 46,
+    this.isDark = false,
+  });
+
+  @override
+  State<AnimatedCloche> createState() => _AnimatedClocheState();
+}
+
+class _AnimatedClocheState extends State<AnimatedCloche>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 4200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: SizedBox(
+        width: widget.width,
+        height: widget.height,
+        child: CustomPaint(
+          painter: _ClochePainter(
+            animation: _controller,
+            isDark: widget.isDark,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ClochePainter extends CustomPainter {
   final Animation<double> animation;
   final bool isDark;
 
-  _ClochePainter({required this.animation, required this.isDark})
-    : super(repaint: animation);
+  _ClochePainter({
+    required this.animation,
+    required this.isDark,
+  }) : super(repaint: animation);
 
   @override
   void paint(Canvas canvas, Size size) {
     final t = animation.value;
-    final bob = math.sin(t * 2 * math.pi * 2) * 1.4;
-    final tilt = math.sin(t * 2 * math.pi * 2 + 0.5) * 0.032;
 
-    canvas.save();
-    canvas.scale(size.width / 58.0, size.height / 46.0);
-
-    // Bayangan alas
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(29, 40.5), width: 46, height: 6.5),
-      Paint()..color = const Color(0xFF5D3220).withValues(alpha: 0.16),
-    );
-
-    // Uap hangat tipis keluar saat tudung sedikit bergoyang
-    for (int i = 0; i < 2; i++) {
-      final p = (t * 2 + i * 0.48) % 1.0;
-      final alpha = math.sin(p * math.pi) * (isDark ? 0.35 : 0.65);
-      final sx = 22.0 + i * 13.0;
-      final sy = 12.0 - p * 9.0;
-      final path = Path()
-        ..moveTo(sx, sy + 5)
-        ..quadraticBezierTo(sx - 2, sy + 2.5, sx + 1.5, sy);
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = Colors.white.withValues(alpha: alpha)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4
-          ..strokeCap = StrokeCap.round,
-      );
+    // Fase tutup terangkat halus (peek-a-boo) di 0.10..0.52 siklus, sisanya duduk manis
+    double lift = 0.0;
+    double tilt = 0.0;
+    double steamBoost = 0.0;
+    if (t >= 0.10 && t <= 0.52) {
+      final p = (t - 0.10) / 0.42;
+      final bell = math.sin(p * math.pi);
+      final eased = Curves.easeInOutCubic.transform(bell);
+      lift = eased * 5.8;
+      tilt = math.sin(p * math.pi * 2) * 0.065 * bell;
+      steamBoost = bell;
     }
 
-    canvas.translate(29, 36);
-    canvas.rotate(tilt);
-    canvas.translate(-29, -36 + bob * 0.7);
+    canvas.save();
+    canvas.scale(size.width / 62.0, size.height / 50.0);
+
+    // Bayangan alas piring
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(31, 44.5), width: 49, height: 6.8),
+      Paint()..color = const Color(0xFF5A3120).withValues(alpha: 0.22),
+    );
+
+    // Celah cahaya hangat & uap tipis saat tutup sedikit terangkat
+    if (steamBoost > 0.06) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: const Offset(31, 37.2),
+          width: 34,
+          height: 4.5,
+        ),
+        Paint()
+          ..color = const Color(0xFFFFD88A).withValues(alpha: steamBoost * 0.65)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+      );
+      for (int i = 0; i < 2; i++) {
+        final sp = ((t - 0.08) * 2.2 + i * 0.35).clamp(0.0, 1.0);
+        final alpha = math.sin(sp * math.pi) * steamBoost * (isDark ? 0.55 : 0.85);
+        final sx = 23.0 + i * 16.0;
+        final sy = 31.0 - sp * 18.0;
+        final wisp = Path()
+          ..moveTo(sx, sy + 7)
+          ..cubicTo(sx - 3.5, sy + 4, sx + 3.5, sy + 1, sx - 1.0, sy - 3);
+        canvas.drawPath(
+          wisp,
+          Paint()
+            ..color = Colors.white.withValues(alpha: alpha)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.7
+            ..strokeCap = StrokeCap.round,
+        );
+      }
+    }
 
     final outline = Paint()
-      ..color = isDark ? const Color(0xFF5B5554) : const Color(0xFF6E6765)
+      ..color = isDark ? const Color(0xFF5A5352) : const Color(0xFF685F5D)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
+      ..strokeWidth = 1.55
       ..strokeJoin = StrokeJoin.round;
 
-    // Knop bulat di puncak tudung saji
-    canvas.drawRect(
-      const Rect.fromLTWH(26.8, 11.5, 4.4, 4.0),
-      Paint()..color = const Color(0xFF9C9694),
-    );
-    canvas.drawCircle(
-      const Offset(29, 9.6),
-      3.8,
-      Paint()
-        ..shader =
-            const RadialGradient(
-              center: Alignment(-0.35, -0.35),
-              colors: [Color(0xFFF3F0EE), Color(0xFFABA4A2)],
-            ).createShader(
-              Rect.fromCircle(center: const Offset(29, 9.6), radius: 4),
-            ),
-    );
-    canvas.drawCircle(const Offset(29, 9.6), 3.8, outline);
-
-    // Kubah tudung saji metalik
-    final domePath = Path()
-      ..moveTo(9.5, 34)
-      ..cubicTo(9.5, 19.5, 18.5, 14.0, 29.0, 14.0)
-      ..cubicTo(39.5, 14.0, 48.5, 19.5, 48.5, 34.0)
-      ..close();
-
-    canvas.drawPath(
-      domePath,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFEBE7E6), Color(0xFFB7B1AF), Color(0xFF8C8583)],
-        ).createShader(const Rect.fromLTWH(9, 14, 40, 20)),
-    );
-
-    // Kilau metalik berjalan lembut di kubah
-    canvas.save();
-    canvas.clipPath(domePath);
-    final glintX = 6.0 + ((t * 1.6) % 1.0) * 52.0;
-    canvas.drawLine(
-      Offset(glintX - 8, 36),
-      Offset(glintX + 4, 12),
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.34)
-        ..strokeWidth = 6.0,
-    );
-    // Pantulan lengkung putih di sisi kiri kubah
-    canvas.drawArc(
-      const Rect.fromLTWH(13.5, 18, 22, 24),
-      math.pi * 1.07,
-      math.pi * 0.38,
-      false,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.65)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.6
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.restore();
-    canvas.drawPath(domePath, outline);
-
-    // Piring alas bawah
+    // Piring alas bawah (tetap di tempat)
     final plateRect = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(5.0, 33.4, 48.0, 4.8),
+      const Rect.fromLTWH(5.5, 36.8, 51.0, 5.2),
       const Radius.circular(3.0),
     );
     canvas.drawRRect(
@@ -519,11 +517,77 @@ class _ClochePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFDCDBD9), Color(0xFF938C8A)],
+          colors: [Color(0xFFE5E2E0), Color(0xFF938C8A)],
         ).createShader(plateRect.outerRect),
     );
     canvas.drawRRect(plateRect, outline);
 
+    // Kubah tudung saji (terangkat & sedikit miring!)
+    canvas.save();
+    canvas.translate(31, 36.8 - lift);
+    canvas.rotate(tilt);
+    canvas.translate(-31, -36.8);
+
+    // Leher & knop bulat puncak
+    canvas.drawRect(
+      const Rect.fromLTWH(28.6, 14.0, 4.8, 4.2),
+      Paint()..color = const Color(0xFF9E9795),
+    );
+    canvas.drawCircle(
+      const Offset(31, 11.8),
+      4.2,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(-0.35, -0.35),
+          colors: [Color(0xFFF7F4F2), Color(0xFFB7B0AE), Color(0xFF8C8482)],
+        ).createShader(Rect.fromCircle(center: const Offset(31, 11.8), radius: 4.5)),
+    );
+    canvas.drawCircle(const Offset(31, 11.8), 4.2, outline);
+
+    // Kubah metalik
+    final dome = Path()
+      ..moveTo(10.0, 36.8)
+      ..cubicTo(10.0, 21.8, 19.5, 16.5, 31.0, 16.5)
+      ..cubicTo(42.5, 16.5, 52.0, 21.8, 52.0, 36.8)
+      ..close();
+
+    canvas.drawPath(
+      dome,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFEFECED), Color(0xFFC0BAB8), Color(0xFF8E8785)],
+        ).createShader(const Rect.fromLTWH(10, 16, 42, 21)),
+    );
+
+    canvas.save();
+    canvas.clipPath(dome);
+    // Sapuan kilau metalik diagonal
+    final glintX = 4.0 + ((t * 1.4) % 1.0) * 58.0;
+    canvas.drawLine(
+      Offset(glintX - 10, 40),
+      Offset(glintX + 4, 14),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.36)
+        ..strokeWidth = 6.5,
+    );
+    // Pantulan lengkung putih di kiri kubah
+    canvas.drawArc(
+      const Rect.fromLTWH(14.0, 20.5, 24, 24),
+      math.pi * 1.08,
+      math.pi * 0.42,
+      false,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.72)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.8
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.restore();
+    canvas.drawPath(dome, outline);
+
+    canvas.restore();
     canvas.restore();
   }
 
@@ -532,7 +596,7 @@ class _ClochePainter extends CustomPainter {
       oldDelegate.isDark != isDark;
 }
 
-/// Ikon tangan melambai 2D bergaya hangat (dipasang tepat di sebelah teks sapaan).
+/// Ikon tangan melambai 2D bergaya hangat (di sebelah teks sapaan).
 class AnimatedWavingHand extends StatefulWidget {
   final double size;
 
@@ -551,7 +615,7 @@ class _AnimatedWavingHandState extends State<AnimatedWavingHand>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
+      duration: const Duration(milliseconds: 2100),
     )..repeat();
   }
 
@@ -567,7 +631,9 @@ class _AnimatedWavingHandState extends State<AnimatedWavingHand>
       child: SizedBox(
         width: widget.size,
         height: widget.size,
-        child: CustomPaint(painter: _WavingHandPainter(_controller)),
+        child: CustomPaint(
+          painter: _WavingHandPainter(_controller),
+        ),
       ),
     );
   }
@@ -581,43 +647,42 @@ class _WavingHandPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = animation.value;
-    // Melambai 2x cepat di awal siklus lalu berhenti sejenak seperti gerakan alami
     double angle = 0.0;
     double rayAlpha = 0.0;
-    if (t < 0.65) {
-      final p = t / 0.65;
-      angle = math.sin(p * math.pi * 4) * 0.28 * (1 - p * 0.25);
-      rayAlpha = math.sin(p * math.pi) * 0.85;
+    if (t < 0.62) {
+      final p = t / 0.62;
+      final env = math.sin(p * math.pi);
+      angle = math.sin(p * math.pi * 4) * 0.30 * env;
+      rayAlpha = env * 0.90;
     }
 
     canvas.save();
     canvas.scale(size.width / 32.0, size.height / 32.0);
 
-    // Garis gerak kecil di kiri atas tangan saat melambai
     if (rayAlpha > 0.08) {
       final rayPaint = Paint()
-        ..color = const Color(0xFFE08D1C).withValues(alpha: rayAlpha)
+        ..color = const Color(0xFFE08C1B).withValues(alpha: rayAlpha)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6
+        ..strokeWidth = 1.65
         ..strokeCap = StrokeCap.round;
       canvas.drawArc(
-        Rect.fromCircle(center: const Offset(16, 19), radius: 13),
+        Rect.fromCircle(center: const Offset(16, 19), radius: 13.5),
         math.pi * 1.12,
-        0.34,
+        0.36,
         false,
         rayPaint,
       );
       canvas.drawArc(
-        Rect.fromCircle(center: const Offset(16, 19), radius: 10.5),
+        Rect.fromCircle(center: const Offset(16, 19), radius: 10.6),
         math.pi * 1.18,
-        0.26,
+        0.28,
         false,
         rayPaint,
       );
     }
 
     canvas.translate(18, 26);
-    canvas.rotate(angle - 0.16);
+    canvas.rotate(angle - 0.14);
     canvas.translate(-18, -26);
 
     final outline = Paint()
@@ -630,10 +695,9 @@ class _WavingHandPainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFFFFD863), Color(0xFFF3A62A)],
+        colors: [Color(0xFFFFDE6B), Color(0xFFF3A529)],
       ).createShader(const Rect.fromLTWH(5, 4, 22, 24));
 
-    // Siluet jari & telapak tangan bergaya chibi
     final hand = Path()
       ..moveTo(12, 24)
       ..lineTo(8.5, 17.5)
@@ -660,20 +724,15 @@ class _WavingHandPainter extends CustomPainter {
     canvas.drawPath(hand, fill);
     canvas.drawPath(hand, outline);
 
-    // Garis lekukan telapak
     canvas.drawArc(
-      Rect.fromCenter(
-        center: const Offset(17.5, 20.5),
-        width: 7.0,
-        height: 6.5,
-      ),
+      Rect.fromCenter(center: const Offset(17.5, 20.5), width: 7.0, height: 6.5),
       math.pi * 0.15,
       math.pi * 0.65,
       false,
       Paint()
-        ..color = const Color(0xFFB36319).withValues(alpha: 0.7)
+        ..color = const Color(0xFFB36319).withValues(alpha: 0.72)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.15
+        ..strokeWidth = 1.2
         ..strokeCap = StrokeCap.round,
     );
 
@@ -684,7 +743,7 @@ class _WavingHandPainter extends CustomPainter {
   bool shouldRepaint(covariant _WavingHandPainter oldDelegate) => false;
 }
 
-/// Efek gerakan kecil untuk ikon tombol (teks di sebelah ikon tetap diam).
+/// Efek gerakan kecil hanya untuk ikon tombol (teks di sebelah ikon tetap diam).
 class AnimatedIconNudge extends StatefulWidget {
   final Widget child;
   final double slideX;
@@ -710,7 +769,7 @@ class _AnimatedIconNudgeState extends State<AnimatedIconNudge>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2200),
+      duration: const Duration(milliseconds: 2600),
     )..repeat();
   }
 
@@ -738,13 +797,22 @@ class _AnimatedIconNudgeState extends State<AnimatedIconNudge>
   }
 }
 
-/// Adegan karakter koki chibi 2D lengkap: sendok kayu, wajan, tomat, bawang putih,
-/// 3 daun melayang, sinar kuning, dan kilau bintang (tanpa bingkai lingkaran).
+/// Adegan karakter koki chibi 2D lengkap dengan sendok kayu, wajan ber-uap,
+/// tomat, bawang putih, 3 daun, sinar kuning berurutan, dan kilau bintang.
+///
+/// Jika suatu saat ingin memakai potongan PNG transparan dari gambar referensi,
+/// cukup simpan di `assets/icons/chef_mascot.png` lalu kirim parameter [mascotAsset].
 class AnimatedChefScene extends StatefulWidget {
   final double width;
   final double height;
+  final String? mascotAsset;
 
-  const AnimatedChefScene({super.key, this.width = 166, this.height = 148});
+  const AnimatedChefScene({
+    super.key,
+    this.width = 166,
+    this.height = 148,
+    this.mascotAsset,
+  });
 
   @override
   State<AnimatedChefScene> createState() => _AnimatedChefSceneState();
@@ -759,7 +827,7 @@ class _AnimatedChefSceneState extends State<AnimatedChefScene>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3400),
+      duration: const Duration(milliseconds: 3600),
     )..repeat();
   }
 
@@ -775,13 +843,50 @@ class _AnimatedChefSceneState extends State<AnimatedChefScene>
       child: SizedBox(
         width: widget.width,
         height: widget.height,
-        child: CustomPaint(painter: _ChefScenePainter(_controller)),
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _ChefScenePainter(
+                  animation: _controller,
+                  drawCharacter: widget.mascotAsset == null,
+                ),
+              ),
+            ),
+            if (widget.mascotAsset != null)
+              AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) {
+                  final omega = _controller.value * 2 * math.pi;
+                  final dy = math.sin(omega) * 3.0;
+                  final tilt = math.sin(omega + 0.5) * 0.025;
+                  final sy = 1.0 + math.sin(omega) * 0.02;
+                  final sx = 1.0 - math.sin(omega) * 0.015;
+                  return Transform.translate(
+                    offset: Offset(0, dy),
+                    child: Transform.rotate(
+                      angle: tilt,
+                      child: Transform.scale(scaleX: sx, scaleY: sy, child: child),
+                    ),
+                  );
+                },
+                child: Image.asset(
+                  widget.mascotAsset!,
+                  width: widget.width * 0.78,
+                  height: widget.height * 0.96,
+                  fit: BoxFit.contain,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Alias agar pemanggilan [AnimatedChefBadge] lama tetap berfungsi jika diperlukan.
+/// Alias agar pemanggilan [AnimatedChefBadge] lama tetap aman jika dipakai.
 class AnimatedChefBadge extends StatelessWidget {
   final double size;
 
@@ -795,8 +900,12 @@ class AnimatedChefBadge extends StatelessWidget {
 
 class _ChefScenePainter extends CustomPainter {
   final Animation<double> animation;
+  final bool drawCharacter;
 
-  _ChefScenePainter(this.animation) : super(repaint: animation);
+  _ChefScenePainter({
+    required this.animation,
+    this.drawCharacter = true,
+  }) : super(repaint: animation);
 
   static const Color _outline = Color(0xFF6B3923);
 
@@ -812,493 +921,648 @@ class _ChefScenePainter extends CustomPainter {
     final t = animation.value;
     final omega = t * 2 * math.pi;
 
-    final bodyBob = math.sin(omega) * 2.5;
-    final headTilt = math.sin(omega + 0.3) * 0.045;
-    final hatBounce = math.sin(omega - 0.5) * 1.4;
-    final spoonSwing = math.sin(omega + 0.6) * 0.14;
-    final panTilt = math.sin(omega * 2) * 0.12;
-    final rayPulse = 0.72 + 0.28 * math.sin(omega * 2);
-
     canvas.save();
-    canvas.scale(size.width / 186.0, size.height / 158.0);
+    canvas.scale(size.width / 200.0, size.height / 176.0);
 
-    // 1. Sinar kuning ceria di kiri atas topi koki
-    _drawExcitementRays(canvas, rayPulse);
+    // 1. Sinar kuning ceria berdenyut bergiliran di kiri atas topi koki
+    _drawExcitementRays(canvas, t);
 
-    // 2. Daun hijau melayang (3 posisi seperti referensi)
+    // 2. Daun hijau melayang dengan frekuensi berbeda (terlihat alami)
     _drawLeaf(
       canvas,
-      Offset(139, 20 + math.sin(omega + 1.0) * 3.0),
+      Offset(146, 20 + math.sin(omega + 0.9) * 3.8),
+      0.98,
+      -0.70 + math.sin(omega * 2 + 0.5) * 0.14,
+    );
+    _drawLeaf(
+      canvas,
+      Offset(22, 142 + math.sin(omega + 2.3) * 4.0),
       0.95,
-      -0.68 + math.sin(omega + 0.6) * 0.16,
+      0.40 + math.cos(omega * 2 + 1.3) * 0.16,
     );
     _drawLeaf(
       canvas,
-      Offset(20, 128 + math.sin(omega + 2.2) * 3.2),
-      0.92,
-      0.42 + math.cos(omega + 1.4) * 0.16,
-    );
-    _drawLeaf(
-      canvas,
-      Offset(143, 139 + math.cos(omega + 0.8) * 2.6),
-      0.85,
-      -0.55 + math.sin(omega + 2.4) * 0.14,
+      Offset(158, 157 + math.cos(omega + 0.7) * 3.4),
+      0.88,
+      -0.54 + math.sin(omega + 2.6) * 0.18,
     );
 
-    // 3. Tomat segar merah di kanan atas
+    // 3. Tomat merah segar mengapung kanan atas
     _drawTomato(
       canvas,
-      Offset(153, 40 + math.sin(omega + 0.4) * 4.0),
-      math.sin(omega + 0.9) * 0.10,
+      Offset(165, 45 + math.sin(omega + 0.3) * 4.5),
+      math.sin(omega + 1.0) * 0.12,
     );
 
-    // 4. Bawang putih di kanan tengah
+    // 4. Bawang putih mengapung kanan tengah
     _drawGarlic(
       canvas,
-      Offset(166, 74 + math.cos(omega + 0.7) * 3.6),
-      -math.sin(omega + 1.3) * 0.08,
+      Offset(179, 86 + math.cos(omega + 0.8) * 4.0),
+      -math.sin(omega + 1.4) * 0.10,
     );
 
-    // 5. Bintang kecil emas berkedip di sekitar karakter
+    // 5. Kilau bintang 4-sudut berkedip bergiliran
     _drawFourPointStar(
       canvas,
-      Offset(33, 81 + math.sin(omega + 1.6) * 1.8),
-      4.8 * (0.7 + 0.35 * math.sin(omega * 2 + 0.5)),
-      const Color(0xFFF6B72C),
-      const Color(0xFFD98718),
+      Offset(35, 92 + math.sin(omega + 1.5) * 2.2),
+      5.4 * (0.68 + 0.40 * math.sin(omega * 2 + 0.4)),
+      const Color(0xFFFFC12D),
+      const Color(0xFFDD8816),
     );
     _drawFourPointStar(
       canvas,
-      Offset(169, 98 + math.cos(omega + 2.1) * 2.0),
-      5.8 * (0.72 + 0.32 * math.cos(omega * 2 + 0.9)),
-      const Color(0xFFF9BE34),
-      const Color(0xFFDC891A),
+      Offset(182, 113 + math.cos(omega + 2.0) * 2.4),
+      6.4 * (0.70 + 0.38 * math.cos(omega * 2 + 1.0)),
+      const Color(0xFFFFC534),
+      const Color(0xFFDF8B18),
+    );
+    _drawFourPointStar(
+      canvas,
+      Offset(15, 58 + math.sin(omega + 2.8) * 1.8),
+      3.4 * (0.55 + 0.48 * math.sin(omega * 3)),
+      const Color(0xFFFFD863),
+      const Color(0xFFE09724),
     );
 
-    // 6. Karakter koki chibi 2D
-    canvas.save();
-    canvas.translate(0, bodyBob);
+    // 6. Karakter koki chibi 2D dengan squash-stretch & secondary motion
+    if (drawCharacter) {
+      final breath = math.sin(omega);
+      final scaleY = 1.0 + breath * 0.026;
+      final scaleX = 1.0 - breath * 0.018;
+      final bodyBob = breath * 2.2;
+      final headTilt = math.sin(omega - 0.35) * 0.048;
+      final hatLag = math.sin(omega - 0.90) * 0.042;
+      final hatBounce = math.sin(omega - 0.85) * 2.2;
 
-    // --- Tangan kiri (penonton) + sendok kayu ---
-    canvas.save();
-    canvas.translate(65, 106);
-    canvas.rotate(spoonSwing);
-    canvas.translate(-65, -106);
+      // Gerakan sendok: lambaian aktif berayun lalu jeda sebentar
+      final spoonWave = math.sin(omega * 2) * 0.16 * (0.65 + 0.35 * math.cos(omega));
+      // Gerakan wajan: double toss cepat lalu tenang
+      final panToss = t < 0.55
+          ? math.sin((t / 0.55) * math.pi * 2) * 0.16 * math.sin((t / 0.55) * math.pi)
+          : 0.0;
 
-    // Lengan baju putih
-    final leftSleeve = Path()
-      ..moveTo(71, 100)
-      ..quadraticBezierTo(56, 104, 49, 109)
-      ..lineTo(54, 118)
-      ..quadraticBezierTo(62, 113, 74, 112)
-      ..close();
-    canvas.drawPath(leftSleeve, Paint()..color = const Color(0xFFFDF8F4));
-    canvas.drawPath(leftSleeve, _stroke(2.0));
+      // Kedipan mata senang singkat
+      final isBlink = t >= 0.74 && t <= 0.81;
 
-    // Gagang & kepala sendok kayu
-    canvas.save();
-    canvas.translate(45, 108);
-    canvas.rotate(-0.40);
-    final spoonHandle = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(-3.6, -42, 7.2, 47),
-      const Radius.circular(3.5),
-    );
-    canvas.drawRRect(spoonHandle, Paint()..color = const Color(0xFFC07040));
-    canvas.drawRRect(spoonHandle, _stroke(1.9));
+      canvas.save();
+      // Pivot squash & stretch tepat di dasar tubuh koki
+      canvas.translate(96, 174 + bodyBob);
+      canvas.scale(scaleX, scaleY);
+      canvas.translate(-96, -174);
 
-    final spoonBowl = Rect.fromCenter(
-      center: const Offset(0, -49),
-      width: 21,
-      height: 29,
-    );
-    canvas.drawOval(spoonBowl, Paint()..color = const Color(0xFFC67746));
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(0, -48.5), width: 13.5, height: 20),
-      Paint()..color = const Color(0xFF9C542C),
-    );
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(-4.5, -52), width: 4.5, height: 9.5),
-      Paint()..color = const Color(0xFFE19E6F).withValues(alpha: 0.7),
-    );
-    canvas.drawOval(spoonBowl, _stroke(2.0));
-    canvas.restore();
+      // --- Lengan kiri (penonton) + sendok kayu chunky ---
+      canvas.save();
+      canvas.translate(71, 118);
+      canvas.rotate(spoonWave);
+      canvas.translate(-71, -118);
 
-    // Tangan peach menggenggam sendok
-    canvas.drawCircle(
-      const Offset(46, 108),
-      7.2,
-      Paint()..color = const Color(0xFFFDD6B8),
-    );
-    canvas.drawCircle(const Offset(46, 108), 7.2, _stroke(2.0));
-    canvas.restore();
+      final leftSleeve = Path()
+        ..moveTo(77, 112)
+        ..cubicTo(64, 110, 52, 111, 45, 116)
+        ..lineTo(50, 126)
+        ..cubicTo(58, 122, 68, 122, 78, 124)
+        ..close();
+      canvas.drawPath(leftSleeve, Paint()..color = const Color(0xFFFFFCF9));
+      canvas.drawPath(leftSleeve, _stroke(2.1));
 
-    // --- Badan / jaket koki putih ---
-    final coat = Path()
-      ..moveTo(65, 160)
-      ..quadraticBezierTo(65, 106, 75, 95)
-      ..lineTo(106, 95)
-      ..quadraticBezierTo(116, 106, 116, 160)
-      ..close();
-    canvas.drawPath(
-      coat,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFFFFF), Color(0xFFF4E6DC)],
-        ).createShader(const Rect.fromLTWH(64, 95, 53, 65)),
-    );
-    // Garis lipatan jaket
-    canvas.drawLine(
-      const Offset(90.5, 106),
-      const Offset(90.5, 160),
-      _stroke(1.4, const Color(0xFFD8BEB0)),
-    );
-    canvas.drawPath(coat, _stroke(2.1));
+      // Sendok kayu besar bergaya ilustrasi
+      canvas.save();
+      canvas.translate(46, 115);
+      canvas.rotate(-0.28);
 
-    // 4 kancing cokelat khas koki
-    final btnFill = Paint()..color = const Color(0xFF8C4928);
-    for (final pt in const [
-      Offset(80.5, 121),
-      Offset(98.5, 121),
-      Offset(80.5, 134),
-      Offset(98.5, 134),
-    ]) {
-      canvas.drawCircle(pt, 2.7, btnFill);
-      canvas.drawCircle(pt, 2.7, _stroke(0.9));
-    }
-
-    // Syal / neckerchief terakota
-    final scarfLeft = Path()
-      ..moveTo(76, 94)
-      ..quadraticBezierTo(82, 105, 89, 100)
-      ..lineTo(82, 112)
-      ..quadraticBezierTo(73, 106, 76, 94)
-      ..close();
-    final scarfRight = Path()
-      ..moveTo(105, 94)
-      ..quadraticBezierTo(99, 105, 92, 100)
-      ..lineTo(98, 112)
-      ..quadraticBezierTo(108, 106, 105, 94)
-      ..close();
-    final scarfFill = Paint()..color = const Color(0xFFAA5731);
-    canvas.drawPath(scarfLeft, scarfFill);
-    canvas.drawPath(scarfLeft, _stroke(1.8));
-    canvas.drawPath(scarfRight, scarfFill);
-    canvas.drawPath(scarfRight, _stroke(1.8));
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: const Offset(90.5, 101.5),
-        width: 10.5,
-        height: 8.5,
-      ),
-      Paint()..color = const Color(0xFFC56B41),
-    );
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: const Offset(90.5, 101.5),
-        width: 10.5,
-        height: 8.5,
-      ),
-      _stroke(1.8),
-    );
-
-    // --- Tangan kanan (penonton) + wajan mini ---
-    canvas.save();
-    canvas.translate(111, 112);
-    canvas.rotate(panTilt);
-    canvas.translate(-111, -112);
-
-    final rightSleeve = Path()
-      ..moveTo(107, 102)
-      ..quadraticBezierTo(118, 107, 122, 115)
-      ..lineTo(114, 121)
-      ..quadraticBezierTo(109, 114, 105, 112)
-      ..close();
-    canvas.drawPath(rightSleeve, Paint()..color = const Color(0xFFFDF8F4));
-    canvas.drawPath(rightSleeve, _stroke(2.0));
-
-    // Gagang wajan
-    canvas.drawLine(
-      const Offset(115, 117),
-      const Offset(131, 110),
-      Paint()
-        ..color = _outline
-        ..strokeWidth = 7.4
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawLine(
-      const Offset(115, 117),
-      const Offset(131, 110),
-      Paint()
-        ..color = const Color(0xFF4D3933)
-        ..strokeWidth = 4.2
-        ..strokeCap = StrokeCap.round,
-    );
-
-    // Badan wajan 3D
-    canvas.save();
-    canvas.translate(145, 113);
-    canvas.rotate(-0.22);
-    // Sisi luar bawah wajan
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(0, 3.2), width: 41, height: 17.5),
-      Paint()..color = const Color(0xFF43312B),
-    );
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(0, 3.2), width: 41, height: 17.5),
-      _stroke(1.9, const Color(0xFF3A2823)),
-    );
-    // Mulut atas & dasar dalam wajan
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: 41, height: 15.5),
-      Paint()..color = const Color(0xFF6A544B),
-    );
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(0, 0.8), width: 34.5, height: 11.2),
-      Paint()..color = const Color(0xFF4B3730),
-    );
-    // Pantulan kilau hangat kecil di dalam wajan
-    canvas.drawArc(
-      Rect.fromCenter(center: const Offset(-4, 0.2), width: 22, height: 7.5),
-      math.pi * 0.9,
-      math.pi * 0.45,
-      false,
-      _stroke(1.6, Colors.white.withValues(alpha: 0.45)),
-    );
-    canvas.drawCircle(
-      const Offset(-3, 2.0),
-      1.6,
-      Paint()..color = const Color(0xFFF3AA48).withValues(alpha: 0.85),
-    );
-    canvas.drawCircle(
-      const Offset(5, -0.4),
-      1.2,
-      Paint()..color = const Color(0xFFF3AA48).withValues(alpha: 0.72),
-    );
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: 41, height: 15.5),
-      _stroke(1.8, const Color(0xFF3A2823)),
-    );
-    canvas.restore();
-
-    // Tangan peach memegang gagang wajan
-    canvas.drawCircle(
-      const Offset(115, 117),
-      6.8,
-      Paint()..color = const Color(0xFFFDD6B8),
-    );
-    canvas.drawCircle(const Offset(115, 117), 6.8, _stroke(2.0));
-    canvas.restore();
-
-    // --- Kepala, rambut, ekspresi, dan topi koki ---
-    canvas.save();
-    canvas.translate(90.5, 92);
-    canvas.rotate(headTilt);
-    canvas.translate(-90.5, -92);
-
-    // Telinga kiri & kanan
-    for (final cx in const [61.5, 119.5]) {
-      canvas.drawCircle(
-        Offset(cx, 73),
-        6.8,
-        Paint()..color = const Color(0xFFFDD6B8),
+      final handle = RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-4.2, -48, 8.4, 62),
+        const Radius.circular(4.2),
       );
-      canvas.drawCircle(Offset(cx, 73), 6.8, _stroke(2.0));
-      canvas.drawCircle(
-        Offset(cx, 73),
-        3.2,
-        Paint()..color = const Color(0xFFF1B392).withValues(alpha: 0.7),
-      );
-    }
-
-    // Rambut cokelat sisi belakang
-    final hairBack = Path()
-      ..addOval(
-        Rect.fromCenter(center: const Offset(90.5, 65), width: 64, height: 42),
-      );
-    canvas.drawPath(hairBack, Paint()..color = const Color(0xFF6A3D27));
-    canvas.drawPath(hairBack, _stroke(2.0));
-
-    // Wajah chibi bulat hangat
-    final faceRect = Rect.fromCenter(
-      center: const Offset(90.5, 72.5),
-      width: 55,
-      height: 43,
-    );
-    canvas.drawOval(
-      faceRect,
-      Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(0, -0.35),
-          radius: 0.9,
-          colors: [Color(0xFFFFE5CF), Color(0xFFF9C8A6)],
-        ).createShader(faceRect),
-    );
-    canvas.drawOval(faceRect, _stroke(2.0));
-
-    // Poni rambut cokelat melengkung
-    final bangs = Path()
-      ..moveTo(62, 65)
-      ..quadraticBezierTo(62, 46, 90.5, 46)
-      ..quadraticBezierTo(119, 46, 119, 65)
-      ..quadraticBezierTo(112, 57, 105, 61.5)
-      ..quadraticBezierTo(99, 55, 92, 62.5)
-      ..quadraticBezierTo(84, 54.5, 76, 61.5)
-      ..quadraticBezierTo(69, 56, 62, 65)
-      ..close();
-    canvas.drawPath(bangs, Paint()..color = const Color(0xFF6F422B));
-    // Highlight halus di poni
-    canvas.drawArc(
-      const Rect.fromLTWH(74, 49, 18, 9),
-      math.pi * 1.05,
-      math.pi * 0.55,
-      false,
-      _stroke(1.8, const Color(0xFF935A3C)),
-    );
-    canvas.drawPath(bangs, _stroke(1.9));
-
-    // Pipi merona
-    final cheek = Paint()
-      ..color = const Color(0xFFF29682).withValues(alpha: 0.62);
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: const Offset(72.5, 77.5),
-        width: 10.5,
-        height: 6.2,
-      ),
-      cheek,
-    );
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: const Offset(108.5, 77.5),
-        width: 10.5,
-        height: 6.2,
-      ),
-      cheek,
-    );
-
-    // Mata tersenyum melengkung (^ ^)
-    canvas.drawArc(
-      Rect.fromCenter(center: const Offset(78, 72.5), width: 9.8, height: 8.5),
-      math.pi * 1.08,
-      math.pi * 0.84,
-      false,
-      _stroke(2.7),
-    );
-    canvas.drawArc(
-      Rect.fromCenter(center: const Offset(103, 72.5), width: 9.8, height: 8.5),
-      math.pi * 1.08,
-      math.pi * 0.84,
-      false,
-      _stroke(2.7),
-    );
-
-    // Mulut senyum lebar + lidah merah muda
-    final mouthPath = Path()
-      ..moveTo(84.2, 76.5)
-      ..quadraticBezierTo(90.5, 78.2, 96.8, 76.5)
-      ..quadraticBezierTo(96.0, 86.2, 90.5, 86.2)
-      ..quadraticBezierTo(85.0, 86.2, 84.2, 76.5)
-      ..close();
-    canvas.drawPath(mouthPath, Paint()..color = const Color(0xFFAE402F));
-    canvas.save();
-    canvas.clipPath(mouthPath);
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: const Offset(90.5, 85.0),
-        width: 9.8,
-        height: 6.2,
-      ),
-      Paint()..color = const Color(0xFFF38F7B),
-    );
-    canvas.restore();
-    canvas.drawPath(mouthPath, _stroke(1.7));
-
-    // Topi koki mengembang dengan lipatan & pita
-    canvas.save();
-    canvas.translate(0, hatBounce);
-
-    void drawHatCloud(Paint p, double grow) {
-      canvas.drawCircle(Offset(68, 32), 14.5 + grow, p);
-      canvas.drawCircle(Offset(113, 32), 14.5 + grow, p);
-      canvas.drawCircle(Offset(90.5, 25), 18.0 + grow, p);
       canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(64 - grow, 30, 53 + grow * 2, 16),
-          const Radius.circular(6),
-        ),
-        p,
+        handle,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [Color(0xFFD9844A), Color(0xFFB56031)],
+          ).createShader(handle.outerRect),
       );
-    }
+      canvas.drawRRect(handle, _stroke(2.0));
 
-    // Pass 1: garis luar hangat menyatu
-    drawHatCloud(Paint()..color = _outline, 2.0);
-    // Pass 2: isi putih-krem halus
-    drawHatCloud(Paint()..color = const Color(0xFFFFFCF9), 0.0);
+      final spoonOuter = Rect.fromCenter(
+        center: const Offset(0, -56),
+        width: 26,
+        height: 35,
+      );
+      canvas.drawOval(
+        spoonOuter,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFD9864C), Color(0xFFA75428)],
+          ).createShader(spoonOuter),
+      );
+      // Cekungan dalam sendok
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(0.5, -55.5), width: 17, height: 24),
+        Paint()..color = const Color(0xFF8B4420),
+      );
+      // Rim light hangat di sisi kiri cekungan
+      canvas.drawArc(
+        Rect.fromCenter(center: const Offset(-1.5, -56), width: 19, height: 27),
+        math.pi * 0.72,
+        math.pi * 0.62,
+        false,
+        _stroke(2.2, const Color(0xFFF0AD79).withValues(alpha: 0.78)),
+      );
+      canvas.drawOval(spoonOuter, _stroke(2.1));
+      canvas.restore();
 
-    // Bayangan halus lipatan topi
-    canvas.drawArc(
-      const Rect.fromLTWH(76, 20, 12, 16),
-      math.pi * 0.9,
-      math.pi * 0.5,
-      false,
-      _stroke(1.5, const Color(0xFFDCC9BE)),
-    );
-    canvas.drawArc(
-      const Rect.fromLTWH(94, 20, 12, 16),
-      -math.pi * 0.4,
-      math.pi * 0.5,
-      false,
-      _stroke(1.5, const Color(0xFFDCC9BE)),
-    );
+      // Tangan chubby memegang gagang sendok
+      canvas.drawCircle(
+        const Offset(46, 115),
+        8.0,
+        Paint()..color = const Color(0xFFFCD6B6),
+      );
+      canvas.drawCircle(const Offset(46, 115), 8.0, _stroke(2.1));
+      canvas.restore();
 
-    // Pita topi melengkung di atas poni
-    final bandPath = Path()
-      ..moveTo(66.5, 42.5)
-      ..quadraticBezierTo(90.5, 39.2, 114.5, 42.5)
-      ..lineTo(114.5, 51.0)
-      ..quadraticBezierTo(90.5, 47.4, 66.5, 51.0)
-      ..close();
-    canvas.drawPath(
-      bandPath,
-      Paint()
+      // --- Badan / jaket koki putih-krem ---
+      final coat = Path()
+        ..moveTo(64, 178)
+        ..cubicTo(65, 134, 69, 112, 79, 106)
+        ..lineTo(113, 106)
+        ..cubicTo(123, 112, 127, 134, 128, 178)
+        ..close();
+      canvas.drawPath(
+        coat,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFFFFF), Color(0xFFF9ECE2), Color(0xFFEAD4C4)],
+          ).createShader(const Rect.fromLTWH(64, 106, 64, 72)),
+      );
+      // Bayangan halus samping kanan jaket
+      canvas.save();
+      canvas.clipPath(coat);
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(127, 148), width: 22, height: 74),
+        Paint()..color = const Color(0xFFD9BEAC).withValues(alpha: 0.36),
+      );
+      canvas.restore();
+
+      // Lipatan double-breasted
+      canvas.drawLine(
+        const Offset(96, 119),
+        const Offset(96, 178),
+        _stroke(1.5, const Color(0xFFD6B9A6)),
+      );
+      canvas.drawPath(coat, _stroke(2.2));
+
+      // 4 kancing bulat cokelat khas koki + kilau kecil
+      final btnFill = Paint()..color = const Color(0xFF8E4926);
+      final btnDot = Paint()..color = const Color(0xFFC97B50);
+      for (final pt in const [
+        Offset(85.5, 134),
+        Offset(106.5, 134),
+        Offset(85.5, 149),
+        Offset(106.5, 149),
+      ]) {
+        canvas.drawCircle(pt, 3.3, btnFill);
+        canvas.drawCircle(pt + const Offset(-1.0, -1.0), 1.0, btnDot);
+        canvas.drawCircle(pt, 3.3, _stroke(1.0));
+      }
+
+      // Syal / neckerchief terakota
+      final scarfLeft = Path()
+        ..moveTo(79, 105)
+        ..quadraticBezierTo(86, 116, 94, 112)
+        ..lineTo(86, 125)
+        ..quadraticBezierTo(75, 118, 79, 105)
+        ..close();
+      final scarfRight = Path()
+        ..moveTo(113, 105)
+        ..quadraticBezierTo(106, 116, 98, 112)
+        ..lineTo(106, 125)
+        ..quadraticBezierTo(117, 118, 113, 105)
+        ..close();
+      final scarfPaint = Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFFFFF), Color(0xFFF0E2D9)],
-        ).createShader(const Rect.fromLTWH(66, 39, 49, 13)),
-    );
-    canvas.drawPath(bandPath, _stroke(1.9));
+          colors: [Color(0xFFC8693E), Color(0xFF964222)],
+        ).createShader(const Rect.fromLTWH(75, 105, 42, 22));
+      canvas.drawPath(scarfLeft, scarfPaint);
+      canvas.drawPath(scarfLeft, _stroke(1.9));
+      canvas.drawPath(scarfRight, scarfPaint);
+      canvas.drawPath(scarfRight, _stroke(1.9));
 
-    canvas.restore(); // akhir hat bounce
-    canvas.restore(); // akhir head tilt
-    canvas.restore(); // akhir body bob
-    canvas.restore(); // akhir scale
+      final knotRect = Rect.fromCenter(
+        center: const Offset(96, 112),
+        width: 12.0,
+        height: 9.8,
+      );
+      canvas.drawOval(knotRect, Paint()..color = const Color(0xFFD07447));
+      canvas.drawOval(knotRect, _stroke(1.9));
+
+      // --- Lengan kanan (penonton) + wajan besi & uap ---
+      canvas.save();
+      canvas.translate(120, 120);
+      canvas.rotate(panToss);
+      canvas.translate(-120, -120);
+
+      final rightSleeve = Path()
+        ..moveTo(115, 113)
+        ..quadraticBezierTo(128, 118, 134, 128)
+        ..lineTo(125, 135)
+        ..quadraticBezierTo(119, 126, 113, 124)
+        ..close();
+      canvas.drawPath(rightSleeve, Paint()..color = const Color(0xFFFFFCF9));
+      canvas.drawPath(rightSleeve, _stroke(2.1));
+
+      // Gagang wajan
+      canvas.drawLine(
+        const Offset(128, 131),
+        const Offset(146, 123),
+        Paint()
+          ..color = const Color(0xFF3E2A24)
+          ..strokeWidth = 8.4
+          ..strokeCap = StrokeCap.round,
+      );
+      canvas.drawLine(
+        const Offset(128, 131),
+        const Offset(146, 123),
+        Paint()
+          ..color = const Color(0xFF5A433B)
+          ..strokeWidth = 4.6
+          ..strokeCap = StrokeCap.round,
+      );
+
+      // Badan wajan 3D miring ke penonton
+      canvas.save();
+      canvas.translate(162, 126);
+      canvas.rotate(-0.23);
+
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(0, 4.2), width: 47, height: 21),
+        Paint()..color = const Color(0xFF3D2C26),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(0, 4.2), width: 47, height: 21),
+        _stroke(2.0, const Color(0xFF34231D)),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset.zero, width: 47, height: 18),
+        Paint()..color = const Color(0xFF725A50),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(0, 1.0), width: 39.5, height: 13.0),
+        Paint()..color = const Color(0xFF47332C),
+      );
+      // Pantulan hangat + percikan minyak kecil
+      canvas.drawArc(
+        Rect.fromCenter(center: const Offset(-5, 0.2), width: 25, height: 8.5),
+        math.pi * 0.88,
+        math.pi * 0.48,
+        false,
+        _stroke(1.7, Colors.white.withValues(alpha: 0.48)),
+      );
+      final sizzle = 0.65 + 0.35 * math.sin(omega * 3);
+      canvas.drawCircle(
+        Offset(-4, 2.0 - sizzle * 1.2),
+        1.9,
+        Paint()..color = const Color(0xFFFFB74D).withValues(alpha: sizzle),
+      );
+      canvas.drawCircle(
+        Offset(6, -0.5 - (1 - sizzle) * 1.2),
+        1.4,
+        Paint()..color = const Color(0xFFFFD180).withValues(alpha: 0.85),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset.zero, width: 47, height: 18),
+        _stroke(1.9, const Color(0xFF34231D)),
+      );
+      canvas.restore();
+
+      // Uap halus mengepul dari wajan
+      for (int i = 0; i < 2; i++) {
+        final sp = (t * 2 + i * 0.46) % 1.0;
+        final alpha = math.sin(sp * math.pi) * 0.72;
+        final sx = 156.0 + i * 11.0;
+        final sy = 114.0 - sp * 18.0;
+        final steam = Path()
+          ..moveTo(sx, sy + 6)
+          ..cubicTo(sx - 3, sy + 3, sx + 3, sy, sx - 0.5, sy - 3);
+        canvas.drawPath(
+          steam,
+          Paint()
+            ..color = Colors.white.withValues(alpha: alpha)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.65
+            ..strokeCap = StrokeCap.round,
+        );
+      }
+
+      // Tangan chubby memegang gagang wajan
+      canvas.drawCircle(
+        const Offset(128, 131),
+        7.4,
+        Paint()..color = const Color(0xFFFCD6B6),
+      );
+      canvas.drawCircle(const Offset(128, 131), 7.4, _stroke(2.1));
+      canvas.restore();
+
+      // --- Kepala chibi mochi + rambut berlapis + topi koki mengembang ---
+      canvas.save();
+      canvas.translate(96, 102);
+      canvas.rotate(headTilt);
+      canvas.translate(-96, -102);
+
+      // Telinga kiri & kanan
+      for (final cx in const [61.0, 131.0]) {
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset(cx, 82), width: 12.5, height: 15.0),
+          Paint()..color = const Color(0xFFFBD2B1),
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset(cx, 82), width: 5.5, height: 7.5),
+          Paint()..color = const Color(0xFFEDA682).withValues(alpha: 0.75),
+        );
+        canvas.drawOval(
+          Rect.fromCenter(center: Offset(cx, 82), width: 12.5, height: 15.0),
+          _stroke(2.0),
+        );
+      }
+
+      // Rambut cokelat sisi belakang
+      final hairBack = Path()
+        ..addRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(61, 49, 70, 44),
+            const Radius.circular(24),
+          ),
+        );
+      canvas.drawPath(hairBack, Paint()..color = const Color(0xFF633722));
+      canvas.drawPath(hairBack, _stroke(2.1));
+
+      // Bentuk wajah mochi berpipi tembem (bukan oval datar)
+      final facePath = Path()
+        ..moveTo(96, 54)
+        ..cubicTo(118, 54, 129, 66, 130, 81)
+        ..cubicTo(131, 96, 118, 105, 96, 105)
+        ..cubicTo(74, 105, 61, 96, 62, 81)
+        ..cubicTo(63, 66, 74, 54, 96, 54)
+        ..close();
+      canvas.drawPath(
+        facePath,
+        Paint()
+          ..shader = const RadialGradient(
+            center: Alignment(0, -0.25),
+            radius: 0.85,
+            colors: [Color(0xFFFFECDE), Color(0xFFFBC9A4), Color(0xFFF3B38D)],
+          ).createShader(const Rect.fromLTWH(60, 54, 72, 52)),
+      );
+
+      // Bayangan lembut poni jatuh ke dahi (efek 2.5D)
+      canvas.save();
+      canvas.clipPath(facePath);
+      final bangShadow = Path()
+        ..moveTo(62, 72)
+        ..quadraticBezierTo(73, 67, 81, 74)
+        ..quadraticBezierTo(90, 66, 98, 75)
+        ..quadraticBezierTo(108, 67, 117, 73)
+        ..quadraticBezierTo(124, 68, 130, 72)
+        ..lineTo(130, 52)
+        ..lineTo(62, 52)
+        ..close();
+      canvas.drawPath(
+        bangShadow,
+        Paint()
+          ..color = const Color(0xFFE09F7C).withValues(alpha: 0.42)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2),
+      );
+      canvas.restore();
+      canvas.drawPath(facePath, _stroke(2.1));
+
+      // Poni rambut tebal bergelombang + highlight
+      final bangs = Path()
+        ..moveTo(61, 72)
+        ..cubicTo(60, 52, 78, 46, 96, 46)
+        ..cubicTo(114, 46, 132, 52, 131, 72)
+        ..quadraticBezierTo(124, 62, 116, 68)
+        ..quadraticBezierTo(108, 60, 99, 70)
+        ..quadraticBezierTo(90, 60, 81, 69)
+        ..quadraticBezierTo(72, 61, 61, 72)
+        ..close();
+      canvas.drawPath(
+        bangs,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF814C32), Color(0xFF5C321E)],
+          ).createShader(const Rect.fromLTWH(60, 46, 72, 27)),
+      );
+      canvas.drawArc(
+        const Rect.fromLTWH(76, 51, 20, 10),
+        math.pi * 1.05,
+        math.pi * 0.56,
+        false,
+        _stroke(2.1, const Color(0xFFA76B4C)),
+      );
+      canvas.drawArc(
+        const Rect.fromLTWH(102, 53, 14, 8),
+        math.pi * 1.10,
+        math.pi * 0.48,
+        false,
+        _stroke(1.7, const Color(0xFFA76B4C).withValues(alpha: 0.78)),
+      );
+      canvas.drawPath(bangs, _stroke(2.0));
+
+      // Pipi merona lembut (soft blush blur)
+      final blush = Paint()
+        ..color = const Color(0xFFF38B76).withValues(alpha: 0.62)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2);
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(75, 89), width: 13.5, height: 8.0),
+        blush,
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(117, 89), width: 13.5, height: 8.0),
+        blush,
+      );
+
+      // Mata tersenyum melengkung (^ ^) tebal + kedipan senang singkat
+      if (isBlink) {
+        canvas.drawLine(
+          const Offset(74.5, 83),
+          const Offset(86.5, 83),
+          _stroke(3.2, const Color(0xFF421F12)),
+        );
+        canvas.drawLine(
+          const Offset(105.5, 83),
+          const Offset(117.5, 83),
+          _stroke(3.2, const Color(0xFF421F12)),
+        );
+      } else {
+        canvas.drawArc(
+          Rect.fromCenter(center: const Offset(80.5, 82.5), width: 12.2, height: 10.6),
+          math.pi * 1.07,
+          math.pi * 0.86,
+          false,
+          _stroke(3.4, const Color(0xFF421F12)),
+        );
+        canvas.drawArc(
+          Rect.fromCenter(center: const Offset(111.5, 82.5), width: 12.2, height: 10.6),
+          math.pi * 1.07,
+          math.pi * 0.86,
+          false,
+          _stroke(3.4, const Color(0xFF421F12)),
+        );
+      }
+
+      // Senyum lebar ceria + lidah merah muda lembut
+      final mouth = Path()
+        ..moveTo(88.5, 87.0)
+        ..quadraticBezierTo(96.0, 89.2, 103.5, 87.0)
+        ..quadraticBezierTo(102.6, 99.0, 96.0, 99.0)
+        ..quadraticBezierTo(89.4, 99.0, 88.5, 87.0)
+        ..close();
+      canvas.drawPath(mouth, Paint()..color = const Color(0xFFC13D29));
+      canvas.save();
+      canvas.clipPath(mouth);
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(96, 97.6), width: 12.0, height: 7.5),
+        Paint()..color = const Color(0xFFF69380),
+      );
+      canvas.restore();
+      canvas.drawPath(mouth, _stroke(1.85));
+
+      // --- Topi koki mengembang besar (lagged secondary motion!) ---
+      canvas.save();
+      canvas.translate(96, 52 + hatBounce);
+      canvas.rotate(-0.04 + hatLag);
+      canvas.translate(-96, -52);
+
+      void drawToqueSilhouette(Paint p, double grow) {
+        canvas.drawCircle(Offset(69, 34), 16.5 + grow, p);
+        canvas.drawCircle(Offset(123, 34), 17.0 + grow, p);
+        canvas.drawCircle(Offset(84, 21), 17.2 + grow, p);
+        canvas.drawCircle(Offset(105, 20), 19.8 + grow, p);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(64 - grow, 30, 64 + grow * 2, 19),
+            const Radius.circular(8),
+          ),
+          p,
+        );
+      }
+
+      // Pass 1: garis luar hangat menyatu
+      drawToqueSilhouette(Paint()..color = _outline, 2.2);
+      // Pass 2: isi putih-krem bersih
+      final toqueClip = Path()
+        ..addOval(Rect.fromCircle(center: const Offset(69, 34), radius: 16.5))
+        ..addOval(Rect.fromCircle(center: const Offset(123, 34), radius: 17.0))
+        ..addOval(Rect.fromCircle(center: const Offset(84, 21), radius: 17.2))
+        ..addOval(Rect.fromCircle(center: const Offset(105, 20), radius: 19.8))
+        ..addRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(64, 30, 64, 19),
+            const Radius.circular(8),
+          ),
+        );
+      drawToqueSilhouette(Paint()..color = const Color(0xFFFFFDFA), 0.0);
+
+      // Shading volume krem-abu lembut + lipatan kain + kilau putih
+      canvas.save();
+      canvas.clipPath(toqueClip);
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(115, 43), width: 68, height: 28),
+        Paint()
+          ..color = const Color(0xFFE6D6CB).withValues(alpha: 0.72)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+      );
+      canvas.drawArc(
+        const Rect.fromLTWH(76, 20, 14, 23),
+        math.pi * 0.85,
+        math.pi * 0.55,
+        false,
+        _stroke(1.7, const Color(0xFFD8C2B4)),
+      );
+      canvas.drawArc(
+        const Rect.fromLTWH(98, 20, 15, 24),
+        -math.pi * 0.45,
+        math.pi * 0.55,
+        false,
+        _stroke(1.7, const Color(0xFFD8C2B4)),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(82, 13), width: 16, height: 7),
+        Paint()..color = Colors.white.withValues(alpha: 0.9),
+      );
+      canvas.restore();
+
+      // Pita topi melengkung pas di atas poni
+      final band = Path()
+        ..moveTo(67, 45.5)
+        ..quadraticBezierTo(96, 41.0, 125, 45.5)
+        ..lineTo(125, 56.0)
+        ..quadraticBezierTo(96, 51.0, 67, 56.0)
+        ..close();
+      canvas.drawPath(
+        band,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFFFFF), Color(0xFFEFE0D5)],
+          ).createShader(const Rect.fromLTWH(67, 41, 58, 16)),
+      );
+      canvas.drawPath(band, _stroke(2.0));
+
+      canvas.restore(); // akhir hat
+      canvas.restore(); // akhir head
+      canvas.restore(); // akhir body squash-stretch
+    }
+
+    canvas.restore(); // akhir scale 200x176
   }
 
-  void _drawExcitementRays(Canvas canvas, double pulse) {
-    final fill = Paint()
-      ..color = const Color(0xFFFAB527).withValues(alpha: pulse);
-    final edge = _stroke(1.0, const Color(0xFFD98718).withValues(alpha: pulse));
-
+  void _drawExcitementRays(Canvas canvas, double t) {
     const rays = <(double cx, double cy, double angle, double len)>[
-      (31.0, 31.0, -2.55, 16.0),
-      (36.0, 23.0, -2.18, 18.0),
-      (27.0, 41.0, -2.92, 14.5),
+      (31.0, 32.0, -2.55, 19.0),
+      (39.0, 22.0, -2.18, 21.0),
+      (24.0, 44.0, -2.92, 17.0),
     ];
 
-    for (final r in rays) {
-      final length = r.$4 * (0.86 + 0.16 * pulse);
+    for (int i = 0; i < rays.length; i++) {
+      final r = rays[i];
+      // Pop bergiliran berurutan (efek ceria!)
+      final phase = (t * 2 + i * 0.22) % 1.0;
+      final pop = 0.62 + 0.42 * math.sin(phase * math.pi);
+      final alpha = (0.55 + 0.45 * math.sin(phase * math.pi)).clamp(0.0, 1.0);
+      final length = r.$4 * pop;
+
       canvas.save();
       canvas.translate(r.$1, r.$2);
       canvas.rotate(r.$3);
       final pill = RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, -2.3, length, 4.6),
-        const Radius.circular(2.3),
+        Rect.fromLTWH(0, -2.7, length, 5.4),
+        const Radius.circular(2.7),
       );
-      canvas.drawRRect(pill, fill);
-      canvas.drawRRect(pill, edge);
+      canvas.drawRRect(
+        pill,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
+              const Color(0xFFFFCA36).withValues(alpha: alpha),
+              const Color(0xFFF39C1A).withValues(alpha: alpha),
+            ],
+          ).createShader(pill.outerRect),
+      );
+      canvas.drawRRect(
+        pill,
+        _stroke(1.1, const Color(0xFFD58315).withValues(alpha: alpha)),
+      );
       canvas.restore();
     }
   }
@@ -1308,42 +1572,35 @@ class _ChefScenePainter extends CustomPainter {
     canvas.translate(center.dx, center.dy);
     canvas.rotate(angle);
 
-    // Tubuh tomat bulat
-    final rect = Rect.fromCenter(center: Offset.zero, width: 24, height: 22);
+    final rect = Rect.fromCenter(center: Offset.zero, width: 29, height: 26);
     canvas.drawOval(
       rect,
       Paint()
         ..shader = const RadialGradient(
-          center: Alignment(-0.35, -0.35),
-          colors: [Color(0xFFFF7A45), Color(0xFFE04523), Color(0xFFB92E14)],
+          center: Alignment(-0.32, -0.34),
+          colors: [Color(0xFFFF8347), Color(0xFFE04120), Color(0xFFAE230E)],
         ).createShader(rect),
     );
-    // Pantulan cahaya
     canvas.drawOval(
-      Rect.fromCenter(
-        center: const Offset(-5.5, -3.5),
-        width: 6.5,
-        height: 4.0,
-      ),
-      Paint()..color = Colors.white.withValues(alpha: 0.42),
+      Rect.fromCenter(center: const Offset(-6.5, -4.0), width: 8.5, height: 5.0),
+      Paint()..color = Colors.white.withValues(alpha: 0.48),
     );
-    canvas.drawOval(rect, _stroke(1.6));
+    canvas.drawOval(rect, _stroke(1.75));
 
-    // Kelopak daun hijau + tangkai
     final calyx = Path()
-      ..moveTo(0, -9)
-      ..lineTo(-5, -13)
-      ..lineTo(-1.8, -10.5)
-      ..lineTo(-8, -7)
-      ..lineTo(-1.2, -7.8)
-      ..lineTo(0, -15)
-      ..lineTo(1.5, -8.5)
-      ..lineTo(8, -7.5)
-      ..lineTo(2.2, -10.5)
-      ..lineTo(5.5, -13.5)
+      ..moveTo(0, -10)
+      ..lineTo(-6, -15)
+      ..lineTo(-2.2, -12)
+      ..lineTo(-9.5, -8.2)
+      ..lineTo(-1.4, -9.0)
+      ..lineTo(0, -17.5)
+      ..lineTo(1.8, -9.8)
+      ..lineTo(9.5, -8.8)
+      ..lineTo(2.6, -12.2)
+      ..lineTo(6.5, -15.6)
       ..close();
-    canvas.drawPath(calyx, Paint()..color = const Color(0xFF5FA338));
-    canvas.drawPath(calyx, _stroke(1.15, const Color(0xFF3E6B24)));
+    canvas.drawPath(calyx, Paint()..color = const Color(0xFF62AB3A));
+    canvas.drawPath(calyx, _stroke(1.25, const Color(0xFF3E6F22)));
 
     canvas.restore();
   }
@@ -1354,12 +1611,12 @@ class _ChefScenePainter extends CustomPainter {
     canvas.rotate(angle);
 
     final garlic = Path()
-      ..moveTo(-2.2, -14.5)
-      ..quadraticBezierTo(-3.2, -8.5, -8.2, -4.5)
-      ..cubicTo(-13.8, 0.2, -13.0, 9.8, -5.5, 11.2)
-      ..quadraticBezierTo(0, 12.6, 5.5, 11.2)
-      ..cubicTo(13.0, 9.8, 13.8, 0.2, 8.2, -4.5)
-      ..quadraticBezierTo(3.2, -8.5, 2.2, -14.5)
+      ..moveTo(-2.6, -16.8)
+      ..quadraticBezierTo(-3.8, -9.6, -9.6, -5.0)
+      ..cubicTo(-16.0, 0.4, -15.2, 11.4, -6.5, 13.0)
+      ..quadraticBezierTo(0, 14.8, 6.5, 13.0)
+      ..cubicTo(15.2, 11.4, 16.0, 0.4, 9.6, -5.0)
+      ..quadraticBezierTo(3.8, -9.6, 2.6, -16.8)
       ..close();
 
     canvas.drawPath(
@@ -1368,34 +1625,30 @@ class _ChefScenePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFFFFFFF), Color(0xFFF3E9DE), Color(0xFFE0D1C3)],
-        ).createShader(const Rect.fromLTWH(-14, -15, 28, 28)),
+          colors: [Color(0xFFFFFFFF), Color(0xFFF5ECE3), Color(0xFFDECFC2)],
+        ).createShader(const Rect.fromLTWH(-16, -17, 32, 32)),
     );
-
-    // Garis siung bawang putih
     canvas.drawArc(
-      const Rect.fromLTWH(-6, -9, 10, 20),
+      const Rect.fromLTWH(-7.2, -10.5, 11.5, 23),
       math.pi * 0.52,
       math.pi * 0.90,
       false,
-      _stroke(1.15, const Color(0xFFCBB8AA)),
+      _stroke(1.25, const Color(0xFFCBB6A6)),
     );
     canvas.drawArc(
-      const Rect.fromLTWH(-4, -9, 10, 20),
+      const Rect.fromLTWH(-4.5, -10.5, 11.5, 23),
       -math.pi * 0.42,
       math.pi * 0.90,
       false,
-      _stroke(1.15, const Color(0xFFCBB8AA)),
+      _stroke(1.25, const Color(0xFFCBB6A6)),
     );
-    canvas.drawPath(garlic, _stroke(1.5, const Color(0xFF8C7263)));
-
-    // Ujung akar kecil di bawah
+    canvas.drawPath(garlic, _stroke(1.65, const Color(0xFF8C7263)));
     canvas.drawArc(
-      Rect.fromCenter(center: const Offset(0, 11.5), width: 6.5, height: 3.5),
+      Rect.fromCenter(center: const Offset(0, 13.2), width: 7.5, height: 4.0),
       0,
       math.pi,
       false,
-      _stroke(1.4, const Color(0xFF8C7263)),
+      _stroke(1.5, const Color(0xFF8C7263)),
     );
 
     canvas.restore();
@@ -1408,9 +1661,9 @@ class _ChefScenePainter extends CustomPainter {
     canvas.scale(scale);
 
     final leaf = Path()
-      ..moveTo(-9.5, 0)
-      ..quadraticBezierTo(0, -7.8, 9.5, 0)
-      ..quadraticBezierTo(0, 7.8, -9.5, 0)
+      ..moveTo(-10.5, 0)
+      ..quadraticBezierTo(0, -8.8, 10.5, 0)
+      ..quadraticBezierTo(0, 8.8, -10.5, 0)
       ..close();
 
     canvas.drawPath(
@@ -1419,21 +1672,32 @@ class _ChefScenePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF8CD14E), Color(0xFF4F9632)],
-        ).createShader(const Rect.fromLTWH(-10, -8, 20, 16)),
+          colors: [Color(0xFF93D652), Color(0xFF4F9632)],
+        ).createShader(const Rect.fromLTWH(-11, -9, 22, 18)),
     );
     canvas.drawLine(
-      const Offset(-8.5, 0),
-      const Offset(8.5, 0),
-      _stroke(1.1, const Color(0xFF396D20)),
+      const Offset(-9.2, 0),
+      const Offset(9.2, 0),
+      _stroke(1.15, const Color(0xFF396D20)),
     );
-    canvas.drawPath(leaf, _stroke(1.25, const Color(0xFF3D7524)));
+    canvas.drawLine(
+      const Offset(-2.5, 0),
+      const Offset(1.5, -3.5),
+      _stroke(0.95, const Color(0xFF3F7726)),
+    );
+    canvas.drawLine(
+      const Offset(1.5, 0),
+      const Offset(4.8, 3.0),
+      _stroke(0.95, const Color(0xFF3F7726)),
+    );
+    canvas.drawPath(leaf, _stroke(1.35, const Color(0xFF3D7524)));
 
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _ChefScenePainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ChefScenePainter oldDelegate) =>
+      oldDelegate.drawCharacter != drawCharacter;
 }
 
 void _drawFourPointStar(
@@ -1444,40 +1708,20 @@ void _drawFourPointStar(
   Color strokeColor,
 ) {
   if (radius <= 0.2) return;
-  final inner = radius * 0.34;
+  final inner = radius * 0.32;
   final path = Path()
     ..moveTo(center.dx, center.dy - radius)
-    ..quadraticBezierTo(
-      center.dx + inner,
-      center.dy - inner,
-      center.dx + radius,
-      center.dy,
-    )
-    ..quadraticBezierTo(
-      center.dx + inner,
-      center.dy + inner,
-      center.dx,
-      center.dy + radius,
-    )
-    ..quadraticBezierTo(
-      center.dx - inner,
-      center.dy + inner,
-      center.dx - radius,
-      center.dy,
-    )
-    ..quadraticBezierTo(
-      center.dx - inner,
-      center.dy - inner,
-      center.dx,
-      center.dy - radius,
-    )
+    ..quadraticBezierTo(center.dx + inner, center.dy - inner, center.dx + radius, center.dy)
+    ..quadraticBezierTo(center.dx + inner, center.dy + inner, center.dx, center.dy + radius)
+    ..quadraticBezierTo(center.dx - inner, center.dy + inner, center.dx - radius, center.dy)
+    ..quadraticBezierTo(center.dx - inner, center.dy - inner, center.dx, center.dy - radius)
     ..close();
   canvas.drawPath(path, Paint()..color = fillColor);
   canvas.drawPath(
     path,
     Paint()
-      ..color = strokeColor.withValues(alpha: 0.55)
+      ..color = strokeColor.withValues(alpha: 0.6)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.85,
+      ..strokeWidth = 0.9,
   );
 }

@@ -21,6 +21,8 @@ class SearchPage extends StatefulWidget {
 }
 
 class _SearchPageState extends State<SearchPage> {
+  static const int _maxCacheItems = 30;
+
   final TextEditingController _searchController = TextEditingController();
   Future<List<RecipeModel>>? _searchFuture;
   String _activeCategory = 'Semua';
@@ -227,6 +229,55 @@ class _SearchPageState extends State<SearchPage> {
 
                 if (snapshot.hasError) {
                   final cached = provider.recentCache;
+                  final cleanQuery = _activeQuery.trim().toLowerCase();
+                  final cleanCategory = _activeCategory.trim().toLowerCase();
+                  var filteredCached = cached;
+                  var offlineNote =
+                      'Menampilkan ${cached.length} resep terakhir dari cache lokal SQLite (maks. $_maxCacheItems menu).';
+
+                  if (cached.isNotEmpty) {
+                    if (cleanQuery.isNotEmpty) {
+                      final matched = cached.where((recipe) {
+                        final inName = recipe.name.toLowerCase().contains(
+                          cleanQuery,
+                        );
+                        final inCategory = recipe.category
+                            .toLowerCase()
+                            .contains(cleanQuery);
+                        final inIngredients = recipe.ingredients.any(
+                          (item) => item.toLowerCase().contains(cleanQuery),
+                        );
+                        return inName || inCategory || inIngredients;
+                      }).toList();
+
+                      if (matched.isNotEmpty) {
+                        filteredCached = matched;
+                        offlineNote =
+                            'Menampilkan ${matched.length} hasil cocok dari ${cached.length} resep di cache offline.';
+                      } else {
+                        offlineNote =
+                            'Tidak ada cache untuk "$_activeQuery". Menampilkan seluruh ${cached.length} resep tersimpan lokal.';
+                      }
+                    } else if (cleanCategory.isNotEmpty &&
+                        cleanCategory != 'semua') {
+                      final matched = cached
+                          .where(
+                            (recipe) =>
+                                recipe.category.toLowerCase() == cleanCategory,
+                          )
+                          .toList();
+
+                      if (matched.isNotEmpty) {
+                        filteredCached = matched;
+                        offlineNote =
+                            'Menampilkan ${matched.length} resep kategori $_activeCategory dari ${cached.length} resep di cache offline.';
+                      } else {
+                        offlineNote =
+                            'Belum ada cache kategori $_activeCategory. Menampilkan seluruh ${cached.length} resep tersimpan lokal.';
+                      }
+                    }
+                  }
+
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                     children: [
@@ -268,14 +319,25 @@ class _SearchPageState extends State<SearchPage> {
                           ],
                         ),
                       ),
+                      const SizedBox(height: 18),
                       if (cached.isNotEmpty) ...[
-                        const SizedBox(height: 18),
                         _SectionHeader(
                           title: 'Cache Offline',
-                          count: cached.length,
+                          count: filteredCached.length,
+                          countLabel: filteredCached.length == cached.length
+                              ? '${cached.length}/$_maxCacheItems menu'
+                              : '${filteredCached.length} dari ${cached.length} menu',
                           palette: palette,
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 6),
+                        Text(
+                          offlineNote,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: palette.subtitle,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         GridView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
@@ -286,10 +348,37 @@ class _SearchPageState extends State<SearchPage> {
                                 mainAxisSpacing: 14,
                                 childAspectRatio: 0.68,
                               ),
-                          itemCount: cached.length,
+                          itemCount: filteredCached.length,
                           itemBuilder: (context, index) => _RecipeGridCard(
-                            recipe: cached[index],
+                            recipe: filteredCached[index],
                             palette: palette,
+                          ),
+                        ),
+                      ] else ...[
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: palette.cardBg,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: palette.cardBorder),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.inventory_2_outlined,
+                                color: palette.brand,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Belum ada cache pencarian offline. Hubungkan ke internet dan lakukan pencarian sekali agar hingga $_maxCacheItems resep tersimpan di perangkat.',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: palette.subtitle,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -393,11 +482,13 @@ class _SearchPageState extends State<SearchPage> {
 class _SectionHeader extends StatelessWidget {
   final String title;
   final int count;
+  final String? countLabel;
   final _SearchPalette palette;
 
   const _SectionHeader({
     required this.title,
     required this.count,
+    this.countLabel,
     required this.palette,
   });
 
@@ -415,7 +506,7 @@ class _SectionHeader extends StatelessWidget {
           ),
         ),
         Text(
-          '$count menu',
+          countLabel ?? '$count menu',
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,

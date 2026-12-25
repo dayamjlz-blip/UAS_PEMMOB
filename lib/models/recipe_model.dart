@@ -19,108 +19,136 @@ class RecipeModel {
     required this.thumbnail,
   });
 
-  /// True jika data berasal dari endpoint detail/search atau resep lokal kos.
+  /// True jika salah satu data detail sudah tersedia (dipertahankan untuk kompatibilitas).
   bool get hasFullDetails =>
       instructions.trim().isNotEmpty || ingredients.isNotEmpty;
 
+  /// True jika bahan dan langkah memasak keduanya sudah lengkap untuk mode offline.
+  bool get hasCompleteDetails =>
+      instructions.trim().isNotEmpty && ingredients.isNotEmpty;
+
   /// True jika resep berasal dari katalog lokal Indonesia (tidak perlu panggil TheMealDB).
   bool get isLocalKos => id.startsWith('kos_');
+
+  static String _cleanString(dynamic value) {
+    if (value == null) return '';
+    final text = value.toString().trim();
+    return text.toLowerCase() == 'null' ? '' : text;
+  }
+
+  static List<String> _parseIngredientList(dynamic rawIngredients) {
+    final result = <String>[];
+
+    if (rawIngredients is List) {
+      for (final item in rawIngredients) {
+        final text = _cleanString(item);
+        if (text.isNotEmpty) result.add(text);
+      }
+      return result;
+    }
+
+    if (rawIngredients is String) {
+      final raw = rawIngredients.trim();
+      if (raw.isEmpty || raw.toLowerCase() == 'null') return result;
+
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          for (final item in decoded) {
+            final text = _cleanString(item);
+            if (text.isNotEmpty) result.add(text);
+          }
+          return result;
+        }
+        // Antisipasi data JSON yang ter-encode dua kali.
+        if (decoded is String) {
+          final second = jsonDecode(decoded);
+          if (second is List) {
+            for (final item in second) {
+              final text = _cleanString(item);
+              if (text.isNotEmpty) result.add(text);
+            }
+            return result;
+          }
+        }
+      } catch (_) {
+        // Fallback jika ada data cache format lama non-JSON.
+        for (final part in raw.split(RegExp(r'[\r\n|]+'))) {
+          final text = _cleanString(part);
+          if (text.isNotEmpty) result.add(text);
+        }
+      }
+    }
+
+    return result;
+  }
 
   factory RecipeModel.fromJson(
     Map<String, dynamic> json, {
     String fallbackCategory = '',
   }) {
-    final parsedIngredients = <String>[];
-    final rawIngredients = json['ingredients'];
+    final parsedIngredients = _parseIngredientList(json['ingredients']);
 
-    if (rawIngredients is List) {
-      for (final item in rawIngredients) {
-        final text = item.toString().trim();
-        if (text.isNotEmpty) parsedIngredients.add(text);
-      }
-    } else {
+    if (parsedIngredients.isEmpty) {
       for (var i = 1; i <= 20; i++) {
-        final ingredient = (json['strIngredient$i'] ?? '').toString().trim();
+        final ingredient = _cleanString(json['strIngredient$i']);
         if (ingredient.isEmpty) continue;
-        final measure = (json['strMeasure$i'] ?? '').toString().trim();
+        final measure = _cleanString(json['strMeasure$i']);
         parsedIngredients.add(
-          measure.isEmpty ? ingredient : '$measure $ingredient',
+          measure.isEmpty ? ingredient : '$measure$ingredient',
         );
       }
     }
 
-    final category = (json['strCategory'] ?? '').toString().trim();
+    final category = _cleanString(json['strCategory'] ?? json['category']);
 
     return RecipeModel(
-      id: (json['idMeal'] ?? json['id'] ?? '').toString().trim(),
-      name: (json['strMeal'] ?? json['name'] ?? '').toString().trim(),
+      id: _cleanString(json['idMeal'] ?? json['id']),
+      name: _cleanString(json['strMeal'] ?? json['name']),
       category: category.isNotEmpty ? category : fallbackCategory,
-      area: (json['strArea'] ?? '').toString().trim(),
-      instructions: (json['strInstructions'] ?? '').toString().trim(),
+      area: _cleanString(json['strArea'] ?? json['area']),
+      instructions: _cleanString(
+        json['strInstructions'] ?? json['instructions'],
+      ),
       ingredients: parsedIngredients,
-      thumbnail: (json['strMealThumb'] ?? json['thumbnail'] ?? '')
-          .toString()
-          .trim(),
+      thumbnail: _cleanString(json['strMealThumb'] ?? json['thumbnail']),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'idMeal': id,
-        'strMeal': name,
-        'strCategory': category,
-        'strArea': area,
-        'strInstructions': instructions,
-        'strMealThumb': thumbnail,
-        'ingredients': ingredients,
-      };
+    'idMeal': id,
+    'strMeal': name,
+    'strCategory': category,
+    'strArea': area,
+    'strInstructions': instructions,
+    'strMealThumb': thumbnail,
+    'ingredients': ingredients,
+  };
 
   Map<String, dynamic> toCacheMap({
     required String query,
     String? cachedAt,
-  }) =>
-      {
-        'id': id,
-        'query': query,
-        'category': category,
-        'name': name,
-        'area': area,
-        'ingredients': jsonEncode(ingredients),
-        'instructions': instructions,
-        'thumbnail': thumbnail,
-        'cached_at': cachedAt ?? DateTime.now().toIso8601String(),
-      };
+  }) => {
+    'id': id,
+    'query': query,
+    'category': category,
+    'name': name,
+    'area': area,
+    'ingredients': jsonEncode(ingredients),
+    'instructions': instructions,
+    'thumbnail': thumbnail,
+    'cached_at': cachedAt ?? DateTime.now().toIso8601String(),
+  };
 
   factory RecipeModel.fromCacheMap(Map<String, dynamic> map) {
-    final parsedIngredients = <String>[];
-    final rawIngredients = map['ingredients'];
-
-    if (rawIngredients is List) {
-      for (final item in rawIngredients) {
-        final text = item.toString().trim();
-        if (text.isNotEmpty) parsedIngredients.add(text);
-      }
-    } else if (rawIngredients is String && rawIngredients.trim().isNotEmpty) {
-      try {
-        final decoded = jsonDecode(rawIngredients.trim());
-        if (decoded is List) {
-          for (final item in decoded) {
-            final text = item.toString().trim();
-            if (text.isNotEmpty) parsedIngredients.add(text);
-          }
-        }
-      } catch (_) {
-        // Abaikan jika format data lama tidak valid agar aplikasi tidak crash.
-      }
-    }
-
     return RecipeModel(
-      id: (map['id'] ?? '').toString(),
-      name: (map['name'] ?? '').toString(),
-      category: (map['category'] ?? '').toString(),
-      area: (map['area'] ?? '').toString(),
-      instructions: (map['instructions'] ?? '').toString(),
-      ingredients: parsedIngredients,
-      thumbnail: (map['thumbnail'] ?? '').toString(),
+      id: _cleanString(map['id']),
+      name: _cleanString(map['name']),
+      category: _cleanString(map['category']),
+      area: _cleanString(map['area']),
+      instructions: _cleanString(map['instructions']),
+      ingredients: _parseIngredientList(map['ingredients']),
+      thumbnail: _cleanString(map['thumbnail']),
     );
   }
 

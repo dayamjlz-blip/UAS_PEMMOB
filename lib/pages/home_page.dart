@@ -900,63 +900,8 @@ class _RecipeCacheCard extends StatelessWidget {
     required this.onTap,
   });
 
-  ({String duration, String portion}) _metaForRecipe(RecipeModel item) {
-    switch (item.id) {
-      case 'kos_001': // Nasi Goreng Kampung Anak Kos
-        return (duration: '15 menit', portion: '1 porsi');
-      case 'kos_002': // Telur Dadar Krispi Warteg
-        return (duration: '15 menit', portion: '1 porsi');
-      case 'kos_003': // Tumis Kangkung Terasi Simpel
-        return (duration: '10 menit', portion: '2 porsi');
-      case 'kos_004': // Sop Tahu Bakso Bening
-        return (duration: '15 menit', portion: '2 porsi');
-      case 'kos_005': // Indomie Nyemek Kuah Kental
-        return (duration: '10 menit', portion: '1 porsi');
-      case 'kos_006': // Ayam Kecap Anak Kos
-        return (duration: '25 menit', portion: '2 porsi');
-      case 'kos_007': // Tempe Orek Kecap Pedas
-        return (duration: '15 menit', portion: '2 porsi');
-      case 'kos_008': // Sayur Bening Bayam Jagung
-        return (duration: '10 menit', portion: '2 porsi');
-      case 'kos_009': // Soto Ayam Simpel Magic Com
-        return (duration: '25 menit', portion: '2 porsi');
-      case 'kos_010': // Telur Balado Praktis
-        return (duration: '20 menit', portion: '2 porsi');
-      case 'kos_011': // Nasi Telur Kecap
-        return (duration: '10 menit', portion: '1 porsi');
-      case 'kos_012': // Tumis Sosis Kentang
-        return (duration: '20 menit', portion: '2 porsi');
-      case 'kos_013': // Tahu Crispy Sambal Kecap
-        return (duration: '15 menit', portion: '2 porsi');
-      case 'kos_014': // Mi Goreng Sayur
-        return (duration: '15 menit', portion: '1 porsi');
-      case 'kos_015': // Perkedel Tahu
-        return (duration: '15 menit', portion: '2 porsi');
-      case 'kos_016': // Sayur Sop Ekonomis
-        return (duration: '20 menit', portion: '2 porsi');
-      case 'kos_017': // Tempe Orek Pedas
-        return (duration: '20 menit', portion: '2 porsi');
-      case 'kos_018': // Telur Dadar Daun Bawang
-        return (duration: '10 menit', portion: '1 porsi');
-      case 'kos_019': // Nasi Goreng Teri
-        return (duration: '15 menit', portion: '1 porsi');
-      case 'kos_020': // Tumis Kangkung
-        return (duration: '10 menit', portion: '2 porsi');
-      case 'kos_021': // Ayam Suwir Kecap
-        return (duration: '25 menit', portion: '2 porsi');
-      case 'kos_022': // Bihun Goreng
-        return (duration: '15 menit', portion: '2 porsi');
-      case 'kos_023': // Nasi Goreng Bawang
-        return (duration: '10 menit', portion: '1 porsi');
-      default:
-        return (duration: '15 menit', portion: '1 porsi');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final meta = _metaForRecipe(recipe);
-
     return Material(
       color: colors.cardBg,
       borderRadius: BorderRadius.circular(18),
@@ -1019,44 +964,6 @@ class _RecipeCacheCard extends StatelessWidget {
                               color: colors.chipText,
                             ),
                           ),
-                        ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.schedule_rounded,
-                              size: 13.5,
-                              color: colors.subtitle,
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              meta.duration,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: colors.subtitle,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.person_outline_rounded,
-                              size: 14,
-                              color: colors.subtitle,
-                            ),
-                            const SizedBox(width: 2),
-                            Text(
-                              meta.portion,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: colors.subtitle,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
                         ),
                       ],
                     ),

@@ -5,14 +5,24 @@ import '../state/recipe_provider.dart';
 import '../widgets/recipe_image.dart';
 import 'recipe_detail_page.dart';
 
-class FavoritesPage extends StatelessWidget {
+class FavoritesPage extends StatefulWidget {
   const FavoritesPage({super.key});
+
+  @override
+  State<FavoritesPage> createState() => _FavoritesPageState();
+}
+
+class _FavoritesPageState extends State<FavoritesPage> {
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<RecipeProvider>();
     final colorScheme = Theme.of(context).colorScheme;
-    final favorites = provider.favorites;
+    final allFavorites = provider.favorites;
+    final favorites = allFavorites
+        .where((f) => f.name.toLowerCase().contains(_query.toLowerCase()))
+        .toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -62,14 +72,26 @@ class FavoritesPage extends StatelessWidget {
                 Expanded(
                   child: Text(
                     provider.pendingCount > 0
-                        ? '${provider.pendingCount} favorit menunggu sinkron • ${provider.syncMessage}'
-                        : provider.syncMessage,
+                        ? '${provider.pendingCount} favorit akan dicadangkan saat online'
+                        : 'Favoritmu sudah dicadangkan',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
               ],
             ),
           ),
+          if (allFavorites.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TextField(
+                onChanged: (value) => setState(() => _query = value.trim()),
+                decoration: const InputDecoration(
+                  hintText: 'Cari di favorit...',
+                  prefixIcon: Icon(Icons.search),
+                  isDense: true,
+                ),
+              ),
+            ),
           Expanded(
             child: favorites.isEmpty
                 ? Center(
@@ -85,7 +107,9 @@ class FavoritesPage extends StatelessWidget {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'Belum ada resep favorit',
+                            allFavorites.isEmpty
+                                ? 'Belum ada resep favorit'
+                                : 'Tidak ada yang cocok',
                             style: Theme.of(context)
                                 .textTheme
                                 .titleMedium
@@ -107,6 +131,7 @@ class FavoritesPage extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final fav = favorites[index];
                       final isSynced = fav.syncStatus == 'synced';
+                      final notes = provider.notesForRecipe(fav.id);
 
                       return Card(
                         margin: const EdgeInsets.only(bottom: 10),
@@ -126,38 +151,17 @@ class FavoritesPage extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
-                          subtitle: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  fav.category.isEmpty
+                          subtitle: Text(
+                            [
+                              notes.isEmpty
+                                  ? (fav.category.isEmpty
                                       ? 'Favorit'
-                                      : fav.category,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: (isSynced ? Colors.green : Colors.orange)
-                                      .withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  isSynced ? 'synced' : 'pending',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color:
-                                        isSynced ? Colors.green : Colors.orange,
-                                  ),
-                                ),
-                              ),
-                            ],
+                                      : fav.category)
+                                  : 'Catatanmu: ${notes.first.noteText}',
+                              if (!isSynced) 'Belum dicadangkan',
+                            ].join('\n'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                           trailing: IconButton(
                             tooltip: 'Hapus Favorit',
@@ -165,16 +169,25 @@ class FavoritesPage extends StatelessWidget {
                               Icons.delete_outline,
                               color: colorScheme.error,
                             ),
-                            onPressed: () async {
-                              await provider
-                                  .toggleFavorite(fav.toRecipeModel());
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Resep dihapus dari favorit.'),
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
+                            onPressed: () {
+                              final recipe = fav.toRecipeModel();
+                              provider.toggleFavorite(recipe);
+                              ScaffoldMessenger.of(context)
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(
+                                  SnackBar(
+                                    content: Text('${fav.name} dihapus.'),
+                                    persist: false,
+                                    action: SnackBarAction(
+                                      label: 'Urungkan',
+                                      onPressed: () {
+                                        if (!provider.isFavorite(recipe.id)) {
+                                          provider.toggleFavorite(recipe);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                );
                             },
                           ),
                           onTap: () {

@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../state/auth_provider.dart';
 import '../state/recipe_provider.dart';
+import 'all_notes_page.dart';
+import 'notifications_page.dart';
 import 'submit_recipe_page.dart';
 
 class ProfilePage extends StatelessWidget {
@@ -79,29 +81,8 @@ class ProfilePage extends StatelessWidget {
                         : Icons.light_mode_outlined,
                   ),
                   title: const Text('Mode Gelap'),
-                  subtitle: const Text('Tersimpan otomatis di SharedPreferences'),
                   value: provider.isDarkMode,
                   onChanged: provider.setDarkMode,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.category_outlined),
-                  title: const Text('Kategori Terakhir'),
-                  trailing: Text(
-                    provider.lastCategory,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.search_outlined),
-                  title: const Text('Kata Kunci Terakhir'),
-                  trailing: Text(
-                    provider.lastSearchQuery.isEmpty
-                        ? '-'
-                        : provider.lastSearchQuery,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
                 ),
               ],
             ),
@@ -112,21 +93,34 @@ class ProfilePage extends StatelessWidget {
               children: [
                 ListTile(
                   leading: const Icon(Icons.sync_rounded),
-                  title: const Text('Sinkronisasi Cloud Firestore'),
+                  title: const Text('Cadangan data'),
                   subtitle: Text(
-                    '${provider.syncMessage} (Pending: ${provider.pendingCount})',
+                    provider.pendingCount > 0
+                        ? '${provider.pendingCount} favorit menunggu internet'
+                        : 'Favorit sudah dicadangkan',
                   ),
                   trailing: TextButton(
                     onPressed: provider.isSyncing ? null : provider.syncWithCloud,
-                    child: const Text('Sync'),
+                    child: const Text('Cadangkan'),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.sticky_note_2_outlined),
+                  title: const Text('Catatan Saya'),
+                  subtitle: Text('${provider.notes.length} catatan'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AllNotesPage()),
                   ),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.post_add_rounded),
-                  title: const Text('Usulan Resep Hemat (POST API)'),
+                  title: const Text('Resep Buatanku'),
                   subtitle: Text(
-                    '${provider.submittedDrafts.length} usulan tersimpan lokal',
+                    '${provider.submittedDrafts.length} resep tersimpan',
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
@@ -143,31 +137,40 @@ class ProfilePage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Card(
-            child: ListTile(
-              leading: const Icon(Icons.notifications_active_outlined),
-              title: const Text('Notifikasi FCM'),
-              subtitle: Text(
-                provider.lastNotificationTitle != null
-                    ? '${provider.lastNotificationTitle}: ${provider.lastNotificationBody}'
-                    : (token != null
-                        ? 'Token siap (${token.length > 18 ? '${token.substring(0, 18)}...' : token})'
-                        : 'Menunggu token perangkat Android / Play Services'),
-              ),
-              trailing: token == null
-                  ? null
-                  : IconButton(
-                      tooltip: 'Salin Token FCM',
-                      icon: const Icon(Icons.copy_rounded),
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: token));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('FCM token disalin ke clipboard.'),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      },
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.notifications_active_outlined),
+                  title: const Text('Notifikasi'),
+                  subtitle: Text('${provider.unreadCount} belum dibaca'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const NotificationsPage(),
                     ),
+                  ),
+                ),
+                if (token != null)
+                  ExpansionTile(
+                    title: const Text('Untuk pengujian FCM'),
+                    children: [
+                      ListTile(
+                        title: const Text('Salin token perangkat'),
+                        trailing: const Icon(Icons.copy_rounded),
+                        onTap: () {
+                          Clipboard.setData(ClipboardData(text: token));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('FCM token disalin.'),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+              ],
             ),
           ),
           const SizedBox(height: 20),

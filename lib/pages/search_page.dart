@@ -115,7 +115,7 @@ class _SearchPageState extends State<SearchPage> {
               onSubmitted: (value) =>
                   _triggerSearch(query: value, category: _activeCategory),
               decoration: InputDecoration(
-                hintText: 'Cari menu atau bahan...',
+                hintText: 'Cari nama resep, mis. chicken...',
                 hintStyle: TextStyle(
                   fontSize: 14,
                   color: palette.subtitle,
@@ -330,7 +330,7 @@ class _SearchPageState extends State<SearchPage> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Coba kata kunci menu atau bahan lain seperti "telur", "tahu", "kangkung", atau "nasi".',
+                            'Coba nama resep dalam bahasa Inggris, mis. "chicken", "soup", atau "rice".',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: palette.subtitle),
                           ),
@@ -453,41 +453,6 @@ class _RecipeGridCard extends StatelessWidget {
         return Icons.egg_alt_outlined;
       default:
         return Icons.restaurant_menu_outlined;
-    }
-  }
-
-  /// Perkiraan waktu masak praktis untuk menu kos.
-  String _estimateMinutes(RecipeModel item) {
-    switch (item.id) {
-      case 'kos_003': // Tumis Kangkung Terasi
-      case 'kos_005': // Indomie Nyemek
-      case 'kos_008': // Sayur Bening Bayam
-      case 'kos_011': // Nasi Telur Kecap
-      case 'kos_018': // Telur Dadar Daun Bawang
-      case 'kos_020': // Tumis Kangkung
-      case 'kos_023': // Nasi Goreng Bawang
-        return '10 mnt';
-      case 'kos_001': // Nasi Goreng Kampung
-      case 'kos_002': // Telur Dadar Krispi
-      case 'kos_004': // Sop Tahu Bakso
-      case 'kos_013': // Tahu Crispy
-      case 'kos_014': // Mi Goreng Sayur
-      case 'kos_015': // Perkedel Tahu
-      case 'kos_019': // Nasi Goreng Teri
-      case 'kos_022': // Bihun Goreng
-        return '15 mnt';
-      case 'kos_007': // Tempe Orek Kecap
-      case 'kos_010': // Telur Balado
-      case 'kos_012': // Tumis Sosis Kentang
-      case 'kos_016': // Sayur Sop Ekonomis
-      case 'kos_017': // Tempe Orek Pedas
-        return '20 mnt';
-      case 'kos_006': // Ayam Kecap
-      case 'kos_009': // Soto Ayam
-      case 'kos_021': // Ayam Suwir Kecap
-        return '25 mnt';
-      default:
-        return '20 mnt';
     }
   }
 
@@ -626,44 +591,6 @@ class _RecipeGridCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       color: palette.chipText,
                     ),
-                  ),
-                  const SizedBox(height: 7),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.restaurant_outlined,
-                        size: 12.5,
-                        color: palette.subtitle,
-                      ),
-                      const SizedBox(width: 3),
-                      Flexible(
-                        child: Text(
-                          '${recipe.ingredients.length} bahan',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: palette.subtitle,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Icon(
-                        Icons.schedule_outlined,
-                        size: 12.5,
-                        color: palette.subtitle,
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        _estimateMinutes(recipe),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: palette.subtitle,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
                   ),
                 ],
               ),

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/recipe_model.dart';
 import '../state/auth_provider.dart';
 import '../state/recipe_provider.dart';
+import '../widgets/animated_chef_hero.dart';
 import '../widgets/recipe_image.dart';
 import 'recipe_detail_page.dart';
 import 'submit_recipe_page.dart';
@@ -184,10 +185,7 @@ class HomePage extends StatelessWidget {
                     Text(
                       'Pilih kategori di atas atau buka tab Cari agar resep siap dibuka kapan saja secara offline.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: colors.subtitle,
-                      ),
+                      style: TextStyle(fontSize: 12.5, color: colors.subtitle),
                     ),
                   ],
                 ),
@@ -225,32 +223,27 @@ class HomePage extends StatelessWidget {
     const tips = [
       (
         title: 'Siapkan Bumbu Dasar Sekali Seminggu',
-        desc:
-            'Stok bawang merah, bawang putih, cabai, kecap manis, saus tiram, dan kaldu bubuk supaya masak apa pun jadi jauh lebih cepat.',
+        desc: 'Stok bawang merah, bawang putih, cabai, kecap manis, saus tiram, dan kaldu bubuk supaya masak apa pun jadi jauh lebih cepat.',
         icon: Icons.kitchen_outlined,
       ),
       (
         title: 'Rotasi Protein Murah & Tahan Lama',
-        desc:
-            'Andalkan telur, tempe, dan tahu sebagai lauk harian. Selain hemat, ketiga bahan ini gampang diolah jadi banyak variasi menu.',
+        desc: 'Andalkan telur, tempe, dan tahu sebagai lauk harian. Selain hemat, ketiga bahan ini gampang diolah jadi banyak variasi menu.',
         icon: Icons.egg_alt_outlined,
       ),
       (
         title: 'Manfaatkan Nasi Dingin Sisa Semalam',
-        desc:
-            'Jangan dibuang — nasi dingin justru paling pas untuk Nasi Goreng Kampung, Nasi Goreng Teri, atau Nasi Goreng Bawang.',
+        desc: 'Jangan dibuang — nasi dingin justru paling pas untuk Nasi Goreng Kampung, Nasi Goreng Teri, atau Nasi Goreng Bawang.',
         icon: Icons.rice_bowl_outlined,
       ),
       (
         title: 'Maksimalkan Magic Com',
-        desc:
-            'Kalau belum punya kompor, magic com cukup untuk merebus telur, ayam suwir, sayur bening, hingga Soto Ayam Simpel.',
+        desc: 'Kalau belum punya kompor, magic com cukup untuk merebus telur, ayam suwir, sayur bening, hingga Soto Ayam Simpel.',
         icon: Icons.soup_kitchen_outlined,
       ),
       (
         title: 'Simpan Resep Favorit untuk Offline',
-        desc:
-            'Tekan ikon hati pada menu andalanmu agar bahan dan langkah memasak tetap bisa dibaca saat kuota habis.',
+        desc: 'Tekan ikon hati pada menu andalanmu agar bahan dan langkah memasak tetap bisa dibaca saat kuota habis.',
         icon: Icons.offline_pin_outlined,
       ),
     ];
@@ -493,10 +486,7 @@ class HomePage extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text(
                   'Notifikasi FCM: ${provider.fcmToken != null ? "Token Aktif" : "Menunggu"}',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: colors.subtitle,
-                  ),
+                  style: TextStyle(fontSize: 12.5, color: colors.subtitle),
                 ),
                 const SizedBox(height: 14),
                 FilledButton.icon(
@@ -506,8 +496,9 @@ class HomePage extends StatelessWidget {
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  onPressed:
-                      provider.isSyncing ? null : () => provider.syncWithCloud(),
+                  onPressed: provider.isSyncing
+                      ? null
+                      : () => provider.syncWithCloud(),
                   icon: provider.isSyncing
                       ? const SizedBox(
                           width: 16,
@@ -550,162 +541,96 @@ class _HeroGreetingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 14, 16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? const [Color(0xFF3E291F), Color(0xFF2D1F19)]
-              : const [Color(0xFFFDE4D0), Color(0xFFFCE9DA)],
-        ),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: colors.bannerBorder),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Halo, $displayName!',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 21,
-                        height: 1.2,
-                        fontWeight: FontWeight.w800,
-                        color: colors.title,
+      child: AnimatedHeroCard(
+        baseColor: isDark ? const Color(0xFF3E291F) : const Color(0xFFFDE4D0),
+        borderRadius: BorderRadius.circular(21),
+        padding: const EdgeInsets.fromLTRB(18, 18, 14, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Halo, $displayName!',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 21,
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
+                          color: colors.title,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Bingung masak apa hari ini? Cari resep sederhana dari bahan yang ada, simpan favorit untuk dibuka offline.',
-                      style: TextStyle(
-                        fontSize: 12.8,
-                        height: 1.4,
-                        color: colors.subtitle,
+                      const SizedBox(height: 6),
+                      Text(
+                        'Bingung masak apa hari ini? Cari resep sederhana dari bahan yang ada, simpan favorit untuk dibuka offline.',
+                        style: TextStyle(
+                          fontSize: 12.8,
+                          height: 1.4,
+                          color: colors.subtitle,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              _ChefMascotBadge(colors: colors, isDark: isDark),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Material(
-            color: colors.brand,
-            borderRadius: BorderRadius.circular(999),
-            elevation: 0,
-            child: InkWell(
+                const SizedBox(width: 8),
+                const AnimatedChefBadge(size: 110),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Material(
+              color: colors.brand,
               borderRadius: BorderRadius.circular(999),
-              onTap: onOpenSearchTab,
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.search_rounded,
-                            color: Colors.white,
-                            size: 20,
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'Cari Resep Sekarang',
-                            style: TextStyle(
+              elevation: 0,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(999),
+                onTap: onOpenSearchTab,
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.search_rounded,
                               color: Colors.white,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
+                              size: 20,
                             ),
-                          ),
-                        ],
+                            SizedBox(width: 8),
+                            Text(
+                              'Cari Resep Sekarang',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                  ],
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ChefMascotBadge extends StatelessWidget {
-  final _DapurKosPalette colors;
-  final bool isDark;
-
-  const _ChefMascotBadge({
-    required this.colors,
-    required this.isDark,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 90,
-      height: 92,
-      child: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            top: 2,
-            left: 2,
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              size: 16,
-              color: colors.accentAmber,
-            ),
-          ),
-          Positioned(
-            bottom: 4,
-            right: 2,
-            child: Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF4D3528) : Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: colors.bannerBorder),
-              ),
-              alignment: Alignment.center,
-              child: const Text('🍳', style: TextStyle(fontSize: 12)),
-            ),
-          ),
-          Container(
-            width: 78,
-            height: 78,
-            decoration: BoxDecoration(
-              color: isDark
-                  ? const Color(0xFF523628)
-                  : Colors.white.withValues(alpha: 0.72),
-              shape: BoxShape.circle,
-              border: Border.all(color: colors.bannerBorder, width: 1.5),
-            ),
-            alignment: Alignment.center,
-            // Jika nanti punya file ilustrasi sendiri, ganti Text di bawah
-            // menjadi Image.asset('assets/icons/chef_mascot.png', fit: BoxFit.contain).
-            child: const Text('👩‍🍳', style: TextStyle(fontSize: 44)),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -719,18 +644,24 @@ class _ChefHatIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 34,
-      height: 34,
+      width: 38,
+      height: 38,
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      alignment: Alignment.center,
-      child: Icon(
-        Icons.soup_kitchen_rounded,
-        size: 20,
-        color: color,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Image.asset(
+            'assets/icons/logo.png',
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) =>
+                Icon(Icons.ramen_dining_rounded, color: color, size: 22),
+          ),
+        ),
       ),
     );
   }
@@ -988,10 +919,7 @@ class _TipsBannerCard extends StatelessWidget {
   final _DapurKosPalette colors;
   final VoidCallback onTapTips;
 
-  const _TipsBannerCard({
-    required this.colors,
-    required this.onTapTips,
-  });
+  const _TipsBannerCard({required this.colors, required this.onTapTips});
 
   @override
   Widget build(BuildContext context) {

@@ -31,10 +31,12 @@ class _SearchPageState extends State<SearchPage> {
     super.initState();
     final provider = context.read<RecipeProvider>();
     final rawCategory = widget.requestedCategory ?? provider.lastCategory;
-    _activeCategory =
-        provider.categories.contains(rawCategory) ? rawCategory : 'Semua';
-    _activeQuery =
-        widget.requestedCategory != null ? '' : provider.lastSearchQuery;
+    _activeCategory = provider.categories.contains(rawCategory)
+        ? rawCategory
+        : 'Semua';
+    _activeQuery = widget.requestedCategory != null
+        ? ''
+        : provider.lastSearchQuery;
     _searchController.text = _activeQuery;
     _triggerSearch(query: _activeQuery, category: _activeCategory);
   }
@@ -96,10 +98,7 @@ class _SearchPageState extends State<SearchPage> {
         scrolledUnderElevation: 0,
         title: Text(
           'Cari Resep',
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            color: palette.title,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w800, color: palette.title),
         ),
       ),
       body: Column(
@@ -183,8 +182,9 @@ class _SearchPageState extends State<SearchPage> {
                     category,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                       color: isSelected ? palette.brand : palette.subtitle,
                     ),
                   ),
@@ -284,11 +284,11 @@ class _SearchPageState extends State<SearchPage> {
                           physics: const NeverScrollableScrollPhysics(),
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 14,
-                            childAspectRatio: 0.68,
-                          ),
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 14,
+                                childAspectRatio: 0.68,
+                              ),
                           itemCount: cached.length,
                           itemBuilder: (context, index) => _RecipeGridCard(
                             recipe: cached[index],
@@ -367,11 +367,11 @@ class _SearchPageState extends State<SearchPage> {
                         sliver: SliverGrid(
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 14,
-                            childAspectRatio: 0.68,
-                          ),
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 14,
+                                childAspectRatio: 0.68,
+                              ),
                           delegate: SliverChildBuilderDelegate(
                             (context, index) => _RecipeGridCard(
                               recipe: recipes[index],
@@ -413,10 +413,8 @@ class _SectionHeader extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: palette.title,
-                ),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800, color: palette.title),
           ),
         ),
         Text(
@@ -436,21 +434,29 @@ class _RecipeGridCard extends StatelessWidget {
   final RecipeModel recipe;
   final _SearchPalette palette;
 
-  const _RecipeGridCard({
-    required this.recipe,
-    required this.palette,
-  });
+  const _RecipeGridCard({required this.recipe, required this.palette});
 
   IconData _categoryIcon(String category) {
     switch (category.trim().toLowerCase()) {
+      case 'chicken':
+        return Icons.restaurant_outlined;
+      case 'beef':
+        return Icons.lunch_dining_outlined;
+      case 'seafood':
+        return Icons.set_meal_outlined;
+      case 'vegetarian':
       case 'sayur':
         return Icons.eco_outlined;
-      case 'berkuah':
-        return Icons.soup_kitchen_outlined;
+      case 'pasta':
       case 'mi & nasi':
         return Icons.ramen_dining_outlined;
+      case 'breakfast':
       case 'lauk hemat':
         return Icons.egg_alt_outlined;
+      case 'dessert':
+        return Icons.cake_outlined;
+      case 'berkuah':
+        return Icons.soup_kitchen_outlined;
       default:
         return Icons.restaurant_menu_outlined;
     }
@@ -458,8 +464,15 @@ class _RecipeGridCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<RecipeProvider>();
-    final isFav = provider.isFavorite(recipe.id);
+    final isFav = context.select<RecipeProvider, bool>(
+      (p) => p.isFavorite(recipe.id),
+    );
+    final ingredientCount = context.select<RecipeProvider, int?>(
+      (p) => p.getIngredientCount(recipe),
+    );
+    final ingredientLabel = ingredientCount == null
+        ? '... bahan'
+        : '$ingredientCount bahan';
 
     return Material(
       color: palette.cardBg,
@@ -472,9 +485,7 @@ class _RecipeGridCard extends StatelessWidget {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (_) => RecipeDetailPage(recipe: recipe),
-            ),
+            MaterialPageRoute(builder: (_) => RecipeDetailPage(recipe: recipe)),
           );
         },
         child: Column(

@@ -8,6 +8,7 @@ class RecipeModel {
   final String instructions;
   final List<String> ingredients;
   final String thumbnail;
+  final int estimatedPrice;
 
   const RecipeModel({
     required this.id,
@@ -17,6 +18,7 @@ class RecipeModel {
     required this.instructions,
     required this.ingredients,
     required this.thumbnail,
+    this.estimatedPrice = 0,
   });
 
   /// True jika salah satu data detail sudah tersedia (dipertahankan untuk kompatibilitas).
@@ -34,6 +36,25 @@ class RecipeModel {
     if (value == null) return '';
     final text = value.toString().trim();
     return text.toLowerCase() == 'null' ? '' : text;
+  }
+
+  static int _parseInt(dynamic value) {
+    if (value == null) return 0;
+    if (value is int) return value < 0 ? 0 : value;
+    if (value is num) return value < 0 ? 0 : value.round();
+
+    final text = value.toString().trim();
+    if (text.isEmpty || text.toLowerCase() == 'null') return 0;
+
+    final normalized =
+        RegExp(r'^\d{1,3}(\.\d{3})+$').hasMatch(text)
+            ? text.replaceAll('.', '')
+            : text;
+    final direct = num.tryParse(normalized);
+    if (direct != null) return direct < 0 ? 0 : direct.round();
+
+    final digits = text.replaceAll(RegExp(r'[^0-9]'), '');
+    return int.tryParse(digits) ?? 0;
   }
 
   static List<String> _parseIngredientList(dynamic rawIngredients) {
@@ -95,7 +116,7 @@ class RecipeModel {
         if (ingredient.isEmpty) continue;
         final measure = _cleanString(json['strMeasure$i']);
         parsedIngredients.add(
-          measure.isEmpty ? ingredient : '$measure$ingredient',
+          measure.isEmpty ? ingredient : '$measure $ingredient',
         );
       }
     }
@@ -112,6 +133,9 @@ class RecipeModel {
       ),
       ingredients: parsedIngredients,
       thumbnail: _cleanString(json['strMealThumb'] ?? json['thumbnail']),
+      estimatedPrice: _parseInt(
+        json['estimatedPrice'] ?? json['estimated_price'],
+      ),
     );
   }
 
@@ -123,6 +147,7 @@ class RecipeModel {
     'strInstructions': instructions,
     'strMealThumb': thumbnail,
     'ingredients': ingredients,
+    'estimatedPrice': estimatedPrice,
   };
 
   Map<String, dynamic> toCacheMap({
@@ -137,6 +162,7 @@ class RecipeModel {
     'ingredients': jsonEncode(ingredients),
     'instructions': instructions,
     'thumbnail': thumbnail,
+    'estimated_price': estimatedPrice,
     'cached_at': cachedAt ?? DateTime.now().toIso8601String(),
   };
 
@@ -149,6 +175,9 @@ class RecipeModel {
       instructions: _cleanString(map['instructions']),
       ingredients: _parseIngredientList(map['ingredients']),
       thumbnail: _cleanString(map['thumbnail']),
+      estimatedPrice: _parseInt(
+        map['estimated_price'] ?? map['estimatedPrice'],
+      ),
     );
   }
 
@@ -160,6 +189,7 @@ class RecipeModel {
     String? instructions,
     List<String>? ingredients,
     String? thumbnail,
+    int? estimatedPrice,
   }) {
     return RecipeModel(
       id: id ?? this.id,
@@ -169,6 +199,7 @@ class RecipeModel {
       instructions: instructions ?? this.instructions,
       ingredients: ingredients ?? this.ingredients,
       thumbnail: thumbnail ?? this.thumbnail,
+      estimatedPrice: estimatedPrice ?? this.estimatedPrice,
     );
   }
 }

@@ -11,7 +11,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
   static const String _dbName = 'dapur_kos.db';
-  static const int _dbVersion = 3;
+  static const int _dbVersion = 4;
   static const int maxSearchCacheItems = 30;
 
   static const String tableFavorites = 'favorites';
@@ -28,6 +28,7 @@ class DatabaseHelper {
       ingredients TEXT NOT NULL DEFAULT '[]',
       instructions TEXT NOT NULL DEFAULT '',
       thumbnail TEXT NOT NULL DEFAULT '',
+      estimated_price INTEGER NOT NULL DEFAULT 0,
       cached_at TEXT NOT NULL
     )
   ''';
@@ -41,6 +42,7 @@ class DatabaseHelper {
       ingredients TEXT NOT NULL,
       instructions TEXT NOT NULL,
       thumbnail TEXT NOT NULL,
+      estimated_price INTEGER NOT NULL DEFAULT 0,
       sync_status TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       PRIMARY KEY (id, user_id)
@@ -82,6 +84,19 @@ class DatabaseHelper {
     ''');
   }
 
+  Future<void> _addColumnIfMissing(
+    Database db,
+    String table,
+    String column,
+    String definition,
+  ) async {
+    final columns = await db.rawQuery('PRAGMA table_info($table)');
+    final exists = columns.any((row) => row['name'] == column);
+    if (!exists) {
+      await db.execute('ALTER TABLE $table ADD COLUMN $column $definition');
+    }
+  }
+
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       // Hanya membuat ulang search_cache; favorites dan recipe_notes tetap aman.
@@ -92,8 +107,32 @@ class DatabaseHelper {
     if (oldVersion < 3) {
       await db.execute('ALTER TABLE $tableFavorites RENAME TO favorites_old');
       await db.execute(_createFavoritesTable);
-      await db.execute('INSERT INTO $tableFavorites SELECT * FROM favorites_old');
+      await db.execute('''
+        INSERT INTO $tableFavorites (
+          id, user_id, name, category, ingredients, instructions,
+          thumbnail, sync_status, updated_at
+        )
+        SELECT
+          id, user_id, name, category, ingredients, instructions,
+          thumbnail, sync_status, updated_at
+        FROM favorites_old
+      ''');
       await db.execute('DROP TABLE favorites_old');
+    }
+
+    if (oldVersion < 4) {
+      await _addColumnIfMissing(
+        db,
+        tableFavorites,
+        'estimated_price',
+        'INTEGER NOT NULL DEFAULT 0',
+      );
+      await _addColumnIfMissing(
+        db,
+        tableSearchCache,
+        'estimated_price',
+        'INTEGER NOT NULL DEFAULT 0',
+      );
     }
   }
 
@@ -249,6 +288,9 @@ class DatabaseHelper {
                 : old.instructions,
             thumbnail:
                 recipe.thumbnail.isNotEmpty ? recipe.thumbnail : old.thumbnail,
+            estimatedPrice: recipe.estimatedPrice > 0
+                ? recipe.estimatedPrice
+                : old.estimatedPrice,
           );
         }
 

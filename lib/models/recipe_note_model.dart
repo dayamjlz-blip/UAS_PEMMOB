@@ -16,22 +16,22 @@ class RecipeNoteModel {
   });
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'user_id': userId,
-        'recipe_id': recipeId,
-        'recipe_name': recipeName,
-        'note_text': noteText,
-        'updated_at': updatedAt,
-      };
+    'id': id,
+    'user_id': userId,
+    'recipe_id': recipeId,
+    'recipe_name': recipeName,
+    'note_text': noteText,
+    'updated_at': updatedAt,
+  };
 
   factory RecipeNoteModel.fromMap(Map<String, dynamic> map) => RecipeNoteModel(
-        id: (map['id'] ?? '').toString(),
-        userId: (map['user_id'] ?? '').toString(),
-        recipeId: (map['recipe_id'] ?? '').toString(),
-        recipeName: (map['recipe_name'] ?? '').toString(),
-        noteText: (map['note_text'] ?? '').toString(),
-        updatedAt: (map['updated_at'] ?? '').toString(),
-      );
+    id: (map['id'] ?? '').toString(),
+    userId: (map['user_id'] ?? '').toString(),
+    recipeId: (map['recipe_id'] ?? '').toString(),
+    recipeName: (map['recipe_name'] ?? '').toString(),
+    noteText: (map['note_text'] ?? '').toString(),
+    updatedAt: (map['updated_at'] ?? '').toString(),
+  );
 
   Map<String, dynamic> toFirestore() => toMap();
 

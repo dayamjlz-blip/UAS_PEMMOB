@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../models/recipe_model.dart';
 import '../state/auth_provider.dart';
 import '../state/recipe_provider.dart';
+import '../utils/dapur_kos_ui.dart';
+import '../utils/price_formatter.dart';
 import '../widgets/animated_chef_hero.dart';
 import '../widgets/recipe_image.dart';
 import 'recipe_detail_page.dart';
@@ -12,11 +14,13 @@ import 'submit_recipe_page.dart';
 class HomePage extends StatelessWidget {
   final void Function(String category) onSelectCategory;
   final VoidCallback onOpenSearchTab;
+  final void Function(String query)? onSearchQuery;
 
   const HomePage({
     super.key,
     required this.onSelectCategory,
     required this.onOpenSearchTab,
+    this.onSearchQuery,
   });
 
   @override
@@ -24,9 +28,11 @@ class HomePage extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
     final provider = context.watch<RecipeProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final displayName = auth.userName ?? 'Anak Kos';
+    final displayName = (auth.userName?.trim().isNotEmpty ?? false)
+        ? auth.userName!.trim()
+        : 'Anak Kos';
 
-    final colors = _DapurKosPalette.fromBrightness(isDark);
+    final colors = DapurKosPalette.fromBrightness(isDark);
     final recentRecipes = provider.recentCache.take(5).toList();
 
     return Scaffold(
@@ -35,6 +41,7 @@ class HomePage extends StatelessWidget {
         backgroundColor: colors.scaffoldBg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         titleSpacing: 16,
         title: Row(
           mainAxisSize: MainAxisSize.min,
@@ -110,13 +117,64 @@ class HomePage extends StatelessWidget {
         onRefresh: provider.reloadLocalData,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
-            _HeroGreetingCard(
-              displayName: displayName,
+            Padding(
+              padding: const EdgeInsets.only(top: 4, right: 4),
+              child: _HeroGreetingCard(
+                displayName: displayName,
+                colors: colors,
+                isDark: isDark,
+                onOpenSearchTab: onOpenSearchTab,
+              ),
+            ),
+            const SizedBox(height: 22),
+            _SectionHeaderRow(
+              icon: Icons.kitchen_rounded,
+              iconColor: colors.brand,
+              title: 'Masak dari Bahan di Kos',
+              actionLabel: 'Pilih Bahan',
               colors: colors,
-              isDark: isDark,
-              onOpenSearchTab: onOpenSearchTab,
+              onAction: onOpenSearchTab,
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 40,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                itemCount: IngredientSuggestionHelper.quickChips.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final chip = IngredientSuggestionHelper.quickChips[index];
+                  return ActionChip(
+                    avatar: Icon(chip.icon, size: 16, color: colors.brand),
+                    label: Text(
+                      chip.label,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: colors.title,
+                      ),
+                    ),
+                    backgroundColor: colors.cardBg,
+                    side: BorderSide(color: colors.cardBorder),
+                    shape: const StadiumBorder(),
+                    onPressed: () {
+                      if (onSearchQuery != null) {
+                        onSearchQuery!(chip.label);
+                      } else {
+                        _showIngredientSheet(
+                          context,
+                          chip.label,
+                          provider.recentCache,
+                          colors,
+                        );
+                      }
+                    },
+                  );
+                },
+              ),
             ),
             const SizedBox(height: 22),
             _SectionHeaderRow(
@@ -134,7 +192,7 @@ class HomePage extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
                 itemCount: provider.categories.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 8),
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
                   final category = provider.categories[index];
                   final isSelected = category == provider.lastCategory;
@@ -183,7 +241,7 @@ class HomePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Pilih kategori di atas atau buka tab Cari agar resep siap dibuka kapan saja secara offline.',
+                      'Pilih bahan atau kategori di atas agar resep siap dibuka kapan saja secara offline.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12.5, color: colors.subtitle),
                     ),
@@ -219,7 +277,148 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  void _showTipsSheet(BuildContext context, _DapurKosPalette colors) {
+  void _showIngredientSheet(
+    BuildContext context,
+    String ingredient,
+    List<RecipeModel> cachedRecipes,
+    DapurKosPalette colors,
+  ) {
+    final matches = IngredientSuggestionHelper.filterAndRank(cachedRecipes, [
+      ingredient,
+    ]);
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: colors.scaffoldBg,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colors.cardBorder,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: colors.chipBg,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.auto_awesome_rounded,
+                        color: colors.brand,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Rekomendasi Bahan: $ingredient',
+                        style: TextStyle(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          color: colors.title,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(sheetContext),
+                      icon: Icon(Icons.close_rounded, color: colors.subtitle),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (matches.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: colors.cardBg,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: colors.cardBorder),
+                    ),
+                    child: Text(
+                      'Belum ada resep dengan bahan "$ingredient" di cache offline. Tekan tombol di bawah untuk mencari seluruh menu di tab Cari.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.4,
+                        color: colors.subtitle,
+                      ),
+                    ),
+                  )
+                else
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.of(sheetContext).size.height * 0.5,
+                    ),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: matches.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (_, index) {
+                        final recipe = matches[index].recipe;
+                        return _RecipeCacheCard(
+                          recipe: recipe,
+                          colors: colors,
+                          onTap: () {
+                            Navigator.pop(sheetContext);
+                            if (!context.mounted) return;
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    RecipeDetailPage(recipe: recipe),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.brand,
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(sheetContext);
+                    onOpenSearchTab();
+                  },
+                  icon: const Icon(Icons.search_rounded),
+                  label: const Text(
+                    'Filter Bahan Lebih Lengkap',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showTipsSheet(BuildContext context, DapurKosPalette colors) {
     const tips = [
       (
         title: 'Siapkan Bumbu Dasar Sekali Seminggu',
@@ -388,7 +587,7 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  void _showStatusSheet(BuildContext context, _DapurKosPalette colors) {
+  void _showStatusSheet(BuildContext context, DapurKosPalette colors) {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: colors.scaffoldBg,
@@ -397,6 +596,7 @@ class HomePage extends StatelessWidget {
       ),
       builder: (sheetContext) {
         final provider = sheetContext.watch<RecipeProvider>();
+        final hasPending = provider.pendingCount > 0;
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -427,19 +627,23 @@ class HomePage extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: colors.cardBg,
+                    color: hasPending ? colors.pendingBg : colors.syncedBg,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: colors.cardBorder),
+                    border: Border.all(
+                      color:
+                          (hasPending ? colors.pendingText : colors.syncedText)
+                              .withValues(alpha: 0.28),
+                    ),
                   ),
                   child: Row(
                     children: [
                       Icon(
-                        provider.pendingCount > 0
+                        hasPending
                             ? Icons.cloud_upload_outlined
                             : Icons.cloud_done_outlined,
-                        color: provider.pendingCount > 0
-                            ? colors.accentWarm
-                            : const Color(0xFF2E7D32),
+                        color: hasPending
+                            ? colors.pendingText
+                            : colors.syncedText,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -527,7 +731,7 @@ class HomePage extends StatelessWidget {
 
 class _HeroGreetingCard extends StatelessWidget {
   final String displayName;
-  final _DapurKosPalette colors;
+  final DapurKosPalette colors;
   final bool isDark;
   final VoidCallback onOpenSearchTab;
 
@@ -540,97 +744,115 @@ class _HeroGreetingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: colors.bannerBorder),
-      ),
-      child: AnimatedHeroCard(
-        baseColor: isDark ? const Color(0xFF3E291F) : const Color(0xFFFDE4D0),
-        borderRadius: BorderRadius.circular(21),
-        padding: const EdgeInsets.fromLTRB(18, 18, 14, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Halo, $displayName!',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 21,
-                          height: 1.2,
-                          fontWeight: FontWeight.w800,
-                          color: colors.title,
+    return AnimatedHeroCard(
+      baseColor: isDark ? const Color(0xFF2B1B14) : const Color(0xFFFDE4D0),
+      isDark: isDark,
+      borderRadius: BorderRadius.circular(22),
+      padding: const EdgeInsets.fromLTRB(16, 16, 12, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'Halo, $displayName!',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 20,
+                              height: 1.2,
+                              fontWeight: FontWeight.w800,
+                              color: colors.title,
+                            ),
+                          ),
                         ),
+                        const SizedBox(width: 6),
+                        const AnimatedWavingHand(size: 23),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Bingung masak apa hari ini? Cari resep hemat dari bahan yang ada dan simpan untuk dibuka offline.',
+                      style: TextStyle(
+                        fontSize: 12.6,
+                        height: 1.4,
+                        color: colors.subtitle,
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Bingung masak apa hari ini? Cari resep sederhana dari bahan yang ada, simpan favorit untuk dibuka offline.',
-                        style: TextStyle(
-                          fontSize: 12.8,
-                          height: 1.4,
-                          color: colors.subtitle,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                const AnimatedChefBadge(size: 110),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Material(
-              color: colors.brand,
-              borderRadius: BorderRadius.circular(999),
-              elevation: 0,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: onOpenSearchTab,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
+              ),
+              const SizedBox(width: 6),
+              const AnimatedChefBadge(size: 98),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              AnimatedCloche(width: 48, height: 40, isDark: isDark),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Material(
+                  color: colors.brand,
+                  borderRadius: BorderRadius.circular(999),
+                  elevation: 0,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: onOpenSearchTab,
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        children: [
+                          AnimatedIconNudge(
+                            pulseScale: true,
+                            child: Icon(
                               Icons.search_rounded,
                               color: Colors.white,
-                              size: 20,
+                              size: 19,
                             ),
-                            SizedBox(width: 8),
-                            Text(
+                          ),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
                               'Cari Resep Sekarang',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 14.5,
+                                fontSize: 13.8,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                          AnimatedIconNudge(
+                            slideX: 3.0,
+                            child: Icon(
+                              Icons.chevron_right_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                        ],
                       ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: Colors.white,
-                        size: 22,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -672,7 +894,7 @@ class _SectionHeaderRow extends StatelessWidget {
   final Color iconColor;
   final String title;
   final String actionLabel;
-  final _DapurKosPalette colors;
+  final DapurKosPalette colors;
   final VoidCallback onAction;
 
   const _SectionHeaderRow({
@@ -688,7 +910,7 @@ class _SectionHeaderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, color: iconColor, size: 22),
+        Icon(icon, color: iconColor, size: 21),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
@@ -696,7 +918,7 @@ class _SectionHeaderRow extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 16.5,
+              fontSize: 16,
               fontWeight: FontWeight.w800,
               color: colors.title,
             ),
@@ -714,7 +936,7 @@ class _SectionHeaderRow extends StatelessWidget {
                 Text(
                   actionLabel,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 12.2,
                     fontWeight: FontWeight.w700,
                     color: colors.brand,
                   ),
@@ -736,7 +958,7 @@ class _SectionHeaderRow extends StatelessWidget {
 class _CategoryCard extends StatelessWidget {
   final String category;
   final bool isSelected;
-  final _DapurKosPalette colors;
+  final DapurKosPalette colors;
   final VoidCallback onTap;
 
   const _CategoryCard({
@@ -745,23 +967,6 @@ class _CategoryCard extends StatelessWidget {
     required this.colors,
     required this.onTap,
   });
-
-  IconData _iconForCategory(String name) {
-    switch (name.trim().toLowerCase()) {
-      case 'semua':
-        return Icons.rice_bowl_outlined;
-      case 'lauk hemat':
-        return Icons.home_outlined;
-      case 'sayur':
-        return Icons.eco_outlined;
-      case 'berkuah':
-        return Icons.soup_kitchen_outlined;
-      case 'mi & nasi':
-        return Icons.ramen_dining_outlined;
-      default:
-        return Icons.restaurant_menu_outlined;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -795,7 +1000,7 @@ class _CategoryCard extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: Icon(
-                  _iconForCategory(category),
+                  RecipeMetaHelper.iconForCategory(category),
                   size: 22,
                   color: colors.brand,
                 ),
@@ -822,7 +1027,7 @@ class _CategoryCard extends StatelessWidget {
 
 class _RecipeCacheCard extends StatelessWidget {
   final RecipeModel recipe;
-  final _DapurKosPalette colors;
+  final DapurKosPalette colors;
   final VoidCallback onTap;
 
   const _RecipeCacheCard({
@@ -831,62 +1036,12 @@ class _RecipeCacheCard extends StatelessWidget {
     required this.onTap,
   });
 
-  ({String duration, String portion}) _metaForRecipe(RecipeModel item) {
-    switch (item.id) {
-      case 'kos_001': // Nasi Goreng Kampung Anak Kos
-        return (duration: '15 menit', portion: '1 porsi');
-      case 'kos_002': // Telur Dadar Krispi Warteg
-        return (duration: '15 menit', portion: '1 porsi');
-      case 'kos_003': // Tumis Kangkung Terasi Simpel
-        return (duration: '10 menit', portion: '2 porsi');
-      case 'kos_004': // Sop Tahu Bakso Bening
-        return (duration: '15 menit', portion: '2 porsi');
-      case 'kos_005': // Indomie Nyemek Kuah Kental
-        return (duration: '10 menit', portion: '1 porsi');
-      case 'kos_006': // Ayam Kecap Anak Kos
-        return (duration: '25 menit', portion: '2 porsi');
-      case 'kos_007': // Tempe Orek Kecap Pedas
-        return (duration: '15 menit', portion: '2 porsi');
-      case 'kos_008': // Sayur Bening Bayam Jagung
-        return (duration: '10 menit', portion: '2 porsi');
-      case 'kos_009': // Soto Ayam Simpel Magic Com
-        return (duration: '25 menit', portion: '2 porsi');
-      case 'kos_010': // Telur Balado Praktis
-        return (duration: '20 menit', portion: '2 porsi');
-      case 'kos_011': // Nasi Telur Kecap
-        return (duration: '10 menit', portion: '1 porsi');
-      case 'kos_012': // Tumis Sosis Kentang
-        return (duration: '20 menit', portion: '2 porsi');
-      case 'kos_013': // Tahu Crispy Sambal Kecap
-        return (duration: '15 menit', portion: '2 porsi');
-      case 'kos_014': // Mi Goreng Sayur
-        return (duration: '15 menit', portion: '1 porsi');
-      case 'kos_015': // Perkedel Tahu
-        return (duration: '15 menit', portion: '2 porsi');
-      case 'kos_016': // Sayur Sop Ekonomis
-        return (duration: '20 menit', portion: '2 porsi');
-      case 'kos_017': // Tempe Orek Pedas
-        return (duration: '20 menit', portion: '2 porsi');
-      case 'kos_018': // Telur Dadar Daun Bawang
-        return (duration: '10 menit', portion: '1 porsi');
-      case 'kos_019': // Nasi Goreng Teri
-        return (duration: '15 menit', portion: '1 porsi');
-      case 'kos_020': // Tumis Kangkung
-        return (duration: '10 menit', portion: '2 porsi');
-      case 'kos_021': // Ayam Suwir Kecap
-        return (duration: '25 menit', portion: '2 porsi');
-      case 'kos_022': // Bihun Goreng
-        return (duration: '15 menit', portion: '2 porsi');
-      case 'kos_023': // Nasi Goreng Bawang
-        return (duration: '10 menit', portion: '1 porsi');
-      default:
-        return (duration: '15 menit', portion: '1 porsi');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final meta = _metaForRecipe(recipe);
+    final meta = RecipeMetaHelper.metaById(recipe.id);
+    final catLabel = recipe.category.trim().isEmpty
+        ? 'Menu Kos'
+        : recipe.category.trim();
 
     return Material(
       color: colors.cardBg,
@@ -907,7 +1062,7 @@ class _RecipeCacheCard extends StatelessWidget {
                 recipeId: recipe.id,
                 category: recipe.category,
                 width: 88,
-                height: 68,
+                height: 72,
                 borderRadius: BorderRadius.circular(12),
               ),
               const SizedBox(width: 12),
@@ -920,50 +1075,87 @@ class _RecipeCacheCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w700,
                         color: colors.title,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Wrap(
-                      spacing: 8,
+                      spacing: 6,
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 3,
+                            horizontal: 8,
+                            vertical: 2.5,
                           ),
                           decoration: BoxDecoration(
                             color: colors.chipBg,
                             borderRadius: BorderRadius.circular(999),
                           ),
-                          child: Text(
-                            recipe.category.isEmpty
-                                ? 'Menu Kos'
-                                : recipe.category,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: colors.chipText,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                RecipeMetaHelper.iconForCategory(catLabel),
+                                size: 11,
+                                color: colors.chipText,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                catLabel,
+                                style: TextStyle(
+                                  fontSize: 10.8,
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.chipText,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
+                        if (recipe.estimatedPrice > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.priceBg,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              PriceFormatter.formatRupiah(
+                                recipe.estimatedPrice,
+                              ),
+                              style: TextStyle(
+                                fontSize: 10.8,
+                                fontWeight: FontWeight.w700,
+                                color: colors.priceText,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 2,
+                      children: [
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
                               Icons.schedule_rounded,
-                              size: 13.5,
+                              size: 13,
                               color: colors.subtitle,
                             ),
                             const SizedBox(width: 3),
                             Text(
                               meta.duration,
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 11.2,
                                 color: colors.subtitle,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -975,14 +1167,14 @@ class _RecipeCacheCard extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.person_outline_rounded,
-                              size: 14,
+                              size: 13.5,
                               color: colors.subtitle,
                             ),
                             const SizedBox(width: 2),
                             Text(
                               meta.portion,
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 11.2,
                                 color: colors.subtitle,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -1009,7 +1201,7 @@ class _RecipeCacheCard extends StatelessWidget {
 }
 
 class _TipsBannerCard extends StatelessWidget {
-  final _DapurKosPalette colors;
+  final DapurKosPalette colors;
   final VoidCallback onTapTips;
 
   const _TipsBannerCard({required this.colors, required this.onTapTips});
@@ -1104,7 +1296,7 @@ class _TipsBannerCard extends StatelessWidget {
 class _MiniInfoTile extends StatelessWidget {
   final String label;
   final String value;
-  final _DapurKosPalette colors;
+  final DapurKosPalette colors;
 
   const _MiniInfoTile({
     required this.label,
@@ -1142,69 +1334,6 @@ class _MiniInfoTile extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _DapurKosPalette {
-  final Color scaffoldBg;
-  final Color cardBg;
-  final Color cardBorder;
-  final Color bannerBorder;
-  final Color tipsBg;
-  final Color brand;
-  final Color title;
-  final Color subtitle;
-  final Color chipBg;
-  final Color chipText;
-  final Color accentWarm;
-  final Color accentAmber;
-
-  const _DapurKosPalette({
-    required this.scaffoldBg,
-    required this.cardBg,
-    required this.cardBorder,
-    required this.bannerBorder,
-    required this.tipsBg,
-    required this.brand,
-    required this.title,
-    required this.subtitle,
-    required this.chipBg,
-    required this.chipText,
-    required this.accentWarm,
-    required this.accentAmber,
-  });
-
-  factory _DapurKosPalette.fromBrightness(bool isDark) {
-    if (isDark) {
-      return const _DapurKosPalette(
-        scaffoldBg: Color(0xFF1A1412),
-        cardBg: Color(0xFF261E1A),
-        cardBorder: Color(0xFF3E3028),
-        bannerBorder: Color(0xFF4F382B),
-        tipsBg: Color(0xFF31241D),
-        brand: Color(0xFFC97848),
-        title: Color(0xFFFFF1E6),
-        subtitle: Color(0xFFD2BBAF),
-        chipBg: Color(0xFF422E23),
-        chipText: Color(0xFFF6B589),
-        accentWarm: Color(0xFFEC8A4B),
-        accentAmber: Color(0xFFF4B64B),
-      );
-    }
-    return const _DapurKosPalette(
-      scaffoldBg: Color(0xFFFFF9F4),
-      cardBg: Colors.white,
-      cardBorder: Color(0xFFEEDCD0),
-      bannerBorder: Color(0xFFF0CEB5),
-      tipsBg: Color(0xFFFDEADA),
-      brand: Color(0xFF8D4B28),
-      title: Color(0xFF3E271E),
-      subtitle: Color(0xFF7B5C4E),
-      chipBg: Color(0xFFFDE5D4),
-      chipText: Color(0xFFA45328),
-      accentWarm: Color(0xFFD96B27),
-      accentAmber: Color(0xFFDC852B),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/recipe_model.dart';
 import '../state/recipe_provider.dart';
+import '../utils/price_formatter.dart';
 import '../widgets/recipe_image.dart';
 import 'recipe_note_page.dart';
 
@@ -45,15 +46,12 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       setState(() {
         _recipe = full;
         _isLoadingDetail = false;
-        _detailError = full.hasCompleteDetails
-            ? null
-            : 'Detail bahan atau langkah memasak belum tersimpan di cache offline.';
+        _detailError = full.hasCompleteDetails ? null : 'Detail bahan atau langkah memasak belum tersimpan di cache offline.';
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _detailError =
-            'Detail bahan atau langkah memasak belum bisa dimuat. Periksa koneksi internet lalu coba lagi.';
+        _detailError = 'Detail bahan atau langkah memasak belum bisa dimuat. Periksa koneksi internet lalu coba lagi.';
         _isLoadingDetail = false;
       });
     }
@@ -86,10 +84,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => RecipeNotePage(
-          recipeId: _recipe.id,
-          recipeName: _recipe.name,
-        ),
+        builder: (_) =>
+            RecipeNotePage(recipeId: _recipe.id, recipeName: _recipe.name),
       ),
     );
   }
@@ -186,10 +182,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
             padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
             child: Text(
               '$title (${checked.length}/${items.length})',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: palette.title,
-              ),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800, color: palette.title),
             ),
           ),
           if (items.isEmpty)
@@ -313,6 +307,14 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                         icon: Icons.public_rounded,
                         label: _recipe.area,
                         palette: palette,
+                      ),
+                    if (_recipe.estimatedPrice > 0)
+                      _metaChip(
+                        icon: Icons.payments_outlined,
+                        label:
+                            'Est. ${PriceFormatter.formatRupiah(_recipe.estimatedPrice)}',
+                        palette: palette,
+                        highlight: true,
                       ),
                     if (isOfflineReady)
                       _metaChip(

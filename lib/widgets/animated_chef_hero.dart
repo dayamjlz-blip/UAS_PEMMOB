@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// Card hero bergaya ilustrasi hangat DapurKos.
@@ -50,8 +51,8 @@ class _AnimatedHeroCardState extends State<AnimatedHeroCard>
   @override
   Widget build(BuildContext context) {
     final borderColor = widget.isDark
-        ? const Color(0xFF5F4131)
-        : Colors.white.withValues(alpha: 0.88);
+        ? const Color(0xFF6B4734)
+        : Colors.white.withValues(alpha: 0.90);
 
     return Container(
       margin: widget.margin,
@@ -62,13 +63,12 @@ class _AnimatedHeroCardState extends State<AnimatedHeroCard>
             decoration: BoxDecoration(
               color: widget.baseColor,
               borderRadius: widget.borderRadius,
-              border: Border.all(color: borderColor, width: 1.7),
+              border: Border.all(color: borderColor, width: 1.5),
               boxShadow: [
                 BoxShadow(
-                  color: (widget.isDark
-                          ? Colors.black
-                          : const Color(0xFF964F2A))
-                      .withValues(alpha: widget.isDark ? 0.30 : 0.11),
+                  color:
+                      (widget.isDark ? Colors.black : const Color(0xFF964F2A))
+                          .withValues(alpha: widget.isDark ? 0.36 : 0.11),
                   blurRadius: 18,
                   offset: const Offset(0, 7),
                 ),
@@ -91,10 +91,7 @@ class _AnimatedHeroCardState extends State<AnimatedHeroCard>
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: widget.padding,
-                    child: widget.child,
-                  ),
+                  Padding(padding: widget.padding, child: widget.child),
                 ],
               ),
             ),
@@ -145,43 +142,38 @@ class _HeroBackdropPainter extends CustomPainter {
     final h = size.height;
     final rect = Offset.zero & size;
 
-    // 1. Gradasi lembut krem-peach hangat
+    // 1. Gradasi lembut (mode gelap diperpekat agar teks terang tajam terbaca)
     final gradient = isDark
-        ? LinearGradient(
+        ? const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              baseColor,
-              const Color(0xFF332119),
-              const Color(0xFF261812),
-            ],
+            colors: [Color(0xFF3A251B), Color(0xFF2B1B14), Color(0xFF1F1410)],
           )
         : const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFFFF5EA),
-              Color(0xFFFEE5CE),
-              Color(0xFFFAD7B8),
-            ],
+            colors: [Color(0xFFFFF5EA), Color(0xFFFEE5CE), Color(0xFFFAD7B8)],
           );
     canvas.drawRect(rect, Paint()..shader = gradient.createShader(rect));
 
     // 2. Bokeh oval halus bergerak paralaks
     final spotColor = isDark
-        ? const Color(0xFF704A35).withValues(alpha: 0.25)
+        ? const Color(0xFF7D5239).withValues(alpha: 0.16)
         : const Color(0xFFF4C598).withValues(alpha: 0.34);
     final spotPaint = Paint()..color = spotColor;
-    const spots = <(double x, double y, double rx, double ry, double angle, double phase)>[
-      (0.11, 0.22, 18, 8.5, -0.35, 0.0),
-      (0.32, 0.10, 15, 7, 0.22, 1.2),
-      (0.50, 0.15, 13, 6, -0.45, 2.3),
-      (0.41, 0.37, 17, 8, 0.28, 3.1),
-      (0.54, 0.56, 15, 7, -0.24, 4.0),
-      (0.24, 0.72, 14, 6.5, 0.34, 5.1),
-      (0.68, 0.11, 11, 5.5, -0.18, 1.9),
-      (0.84, 0.78, 16, 7.5, -0.28, 3.8),
-    ];
+    const spots =
+        <
+          (double x, double y, double rx, double ry, double angle, double phase)
+        >[
+          (0.11, 0.22, 18, 8.5, -0.35, 0.0),
+          (0.32, 0.10, 15, 7, 0.22, 1.2),
+          (0.50, 0.15, 13, 6, -0.45, 2.3),
+          (0.41, 0.37, 17, 8, 0.28, 3.1),
+          (0.54, 0.56, 15, 7, -0.24, 4.0),
+          (0.24, 0.72, 14, 6.5, 0.34, 5.1),
+          (0.68, 0.11, 11, 5.5, -0.18, 1.9),
+          (0.84, 0.78, 16, 7.5, -0.28, 3.8),
+        ];
     for (final s in spots) {
       final dx = math.sin(omega + s.$6) * 5.0;
       final dy = math.cos(omega + s.$6 * 1.3) * 3.8;
@@ -213,7 +205,7 @@ class _HeroBackdropPainter extends CustomPainter {
           ..shader = LinearGradient(
             colors: [
               Colors.white.withValues(alpha: 0.0),
-              Colors.white.withValues(alpha: isDark ? 0.05 : 0.22),
+              Colors.white.withValues(alpha: isDark ? 0.04 : 0.22),
               Colors.white.withValues(alpha: 0.0),
             ],
           ).createShader(sheenRect),
@@ -279,11 +271,11 @@ class _HeroBackdropPainter extends CustomPainter {
 
     final backPaint = Paint()
       ..color = isDark
-          ? const Color(0xFF834C2B).withValues(alpha: 0.46)
+          ? const Color(0xFF7A4524).withValues(alpha: 0.34)
           : const Color(0xFFF7BC72).withValues(alpha: 0.78);
     final frontPaint = Paint()
       ..color = isDark
-          ? const Color(0xFF9E5D34).withValues(alpha: 0.36)
+          ? const Color(0xFF94562E).withValues(alpha: 0.24)
           : const Color(0xFFEF9E49).withValues(alpha: 0.58);
 
     canvas.drawPath(leftWaveBack, backPaint);
@@ -296,7 +288,7 @@ class _HeroBackdropPainter extends CustomPainter {
       Offset(w * 0.08, 1.4),
       Offset(w * 0.92, 1.4),
       Paint()
-        ..color = Colors.white.withValues(alpha: isDark ? 0.12 : 0.72)
+        ..color = Colors.white.withValues(alpha: isDark ? 0.10 : 0.72)
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round,
     );
@@ -311,10 +303,8 @@ class _CornerSparkleBadgePainter extends CustomPainter {
   final Animation<double> animation;
   final bool isDark;
 
-  _CornerSparkleBadgePainter({
-    required this.animation,
-    required this.isDark,
-  }) : super(repaint: animation);
+  _CornerSparkleBadgePainter({required this.animation, required this.isDark})
+    : super(repaint: animation);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -341,19 +331,21 @@ class _CornerSparkleBadgePainter extends CustomPainter {
     canvas.drawPath(
       bubble.shift(const Offset(0, 2.4)),
       Paint()
-        ..color = const Color(0xFF944E2B).withValues(alpha: 0.18)
+        ..color = (isDark ? Colors.black : const Color(0xFF944E2B)).withValues(
+          alpha: isDark ? 0.35 : 0.18,
+        )
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.5),
     );
     canvas.drawPath(
       bubble,
-      Paint()..color = isDark ? const Color(0xFF4B3327) : Colors.white,
+      Paint()..color = isDark ? const Color(0xFF473024) : Colors.white,
     );
     canvas.drawCircle(
       const Offset(23, 22),
       17.4,
       Paint()
-        ..color = (isDark ? const Color(0xFF6B4834) : const Color(0xFFF3E2D2))
-            .withValues(alpha: 0.75)
+        ..color = (isDark ? const Color(0xFF76503B) : const Color(0xFFF3E2D2))
+            .withValues(alpha: 0.85)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0,
     );
@@ -381,7 +373,6 @@ class _CornerSparkleBadgePainter extends CustomPainter {
 
 /// Tudung saji metalik berdiri sendiri untuk diletakkan di dalam Row bawah
 /// agar tidak pernah tertutup tombol "Cari Resep Sekarang".
-/// Dilengkapi animasi tutup terangkat (*peek-a-boo*), uap aroma, dan kilau metalik.
 class AnimatedCloche extends StatefulWidget {
   final double width;
   final double height;
@@ -438,16 +429,13 @@ class _ClochePainter extends CustomPainter {
   final Animation<double> animation;
   final bool isDark;
 
-  _ClochePainter({
-    required this.animation,
-    required this.isDark,
-  }) : super(repaint: animation);
+  _ClochePainter({required this.animation, required this.isDark})
+    : super(repaint: animation);
 
   @override
   void paint(Canvas canvas, Size size) {
     final t = animation.value;
 
-    // Fase tutup terangkat halus (peek-a-boo) di 0.10..0.52 siklus, sisanya duduk manis
     double lift = 0.0;
     double tilt = 0.0;
     double steamBoost = 0.0;
@@ -463,27 +451,25 @@ class _ClochePainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / 62.0, size.height / 50.0);
 
-    // Bayangan alas piring
     canvas.drawOval(
       Rect.fromCenter(center: const Offset(31, 44.5), width: 49, height: 6.8),
-      Paint()..color = const Color(0xFF5A3120).withValues(alpha: 0.22),
+      Paint()
+        ..color = (isDark ? Colors.black : const Color(0xFF5A3120)).withValues(
+          alpha: isDark ? 0.35 : 0.22,
+        ),
     );
 
-    // Celah cahaya hangat & uap tipis saat tutup sedikit terangkat
     if (steamBoost > 0.06) {
       canvas.drawOval(
-        Rect.fromCenter(
-          center: const Offset(31, 37.2),
-          width: 34,
-          height: 4.5,
-        ),
+        Rect.fromCenter(center: const Offset(31, 37.2), width: 34, height: 4.5),
         Paint()
           ..color = const Color(0xFFFFD88A).withValues(alpha: steamBoost * 0.65)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
       );
       for (int i = 0; i < 2; i++) {
         final sp = ((t - 0.08) * 2.2 + i * 0.35).clamp(0.0, 1.0);
-        final alpha = math.sin(sp * math.pi) * steamBoost * (isDark ? 0.55 : 0.85);
+        final alpha =
+            math.sin(sp * math.pi) * steamBoost * (isDark ? 0.65 : 0.85);
         final sx = 23.0 + i * 16.0;
         final sy = 31.0 - sp * 18.0;
         final wisp = Path()
@@ -501,12 +487,11 @@ class _ClochePainter extends CustomPainter {
     }
 
     final outline = Paint()
-      ..color = isDark ? const Color(0xFF5A5352) : const Color(0xFF685F5D)
+      ..color = isDark ? const Color(0xFF6B605D) : const Color(0xFF685F5D)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.55
       ..strokeJoin = StrokeJoin.round;
 
-    // Piring alas bawah (tetap di tempat)
     final plateRect = RRect.fromRectAndRadius(
       const Rect.fromLTWH(5.5, 36.8, 51.0, 5.2),
       const Radius.circular(3.0),
@@ -522,13 +507,11 @@ class _ClochePainter extends CustomPainter {
     );
     canvas.drawRRect(plateRect, outline);
 
-    // Kubah tudung saji (terangkat & sedikit miring!)
     canvas.save();
     canvas.translate(31, 36.8 - lift);
     canvas.rotate(tilt);
     canvas.translate(-31, -36.8);
 
-    // Leher & knop bulat puncak
     canvas.drawRect(
       const Rect.fromLTWH(28.6, 14.0, 4.8, 4.2),
       Paint()..color = const Color(0xFF9E9795),
@@ -537,14 +520,16 @@ class _ClochePainter extends CustomPainter {
       const Offset(31, 11.8),
       4.2,
       Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(-0.35, -0.35),
-          colors: [Color(0xFFF7F4F2), Color(0xFFB7B0AE), Color(0xFF8C8482)],
-        ).createShader(Rect.fromCircle(center: const Offset(31, 11.8), radius: 4.5)),
+        ..shader =
+            const RadialGradient(
+              center: Alignment(-0.35, -0.35),
+              colors: [Color(0xFFF7F4F2), Color(0xFFB7B0AE), Color(0xFF8C8482)],
+            ).createShader(
+              Rect.fromCircle(center: const Offset(31, 11.8), radius: 4.5),
+            ),
     );
     canvas.drawCircle(const Offset(31, 11.8), 4.2, outline);
 
-    // Kubah metalik
     final dome = Path()
       ..moveTo(10.0, 36.8)
       ..cubicTo(10.0, 21.8, 19.5, 16.5, 31.0, 16.5)
@@ -563,7 +548,6 @@ class _ClochePainter extends CustomPainter {
 
     canvas.save();
     canvas.clipPath(dome);
-    // Sapuan kilau metalik diagonal
     final glintX = 4.0 + ((t * 1.4) % 1.0) * 58.0;
     canvas.drawLine(
       Offset(glintX - 10, 40),
@@ -572,7 +556,6 @@ class _ClochePainter extends CustomPainter {
         ..color = Colors.white.withValues(alpha: 0.36)
         ..strokeWidth = 6.5,
     );
-    // Pantulan lengkung putih di kiri kubah
     canvas.drawArc(
       const Rect.fromLTWH(14.0, 20.5, 24, 24),
       math.pi * 1.08,
@@ -631,9 +614,7 @@ class _AnimatedWavingHandState extends State<AnimatedWavingHand>
       child: SizedBox(
         width: widget.size,
         height: widget.size,
-        child: CustomPaint(
-          painter: _WavingHandPainter(_controller),
-        ),
+        child: CustomPaint(painter: _WavingHandPainter(_controller)),
       ),
     );
   }
@@ -725,7 +706,11 @@ class _WavingHandPainter extends CustomPainter {
     canvas.drawPath(hand, outline);
 
     canvas.drawArc(
-      Rect.fromCenter(center: const Offset(17.5, 20.5), width: 7.0, height: 6.5),
+      Rect.fromCenter(
+        center: const Offset(17.5, 20.5),
+        width: 7.0,
+        height: 6.5,
+      ),
       math.pi * 0.15,
       math.pi * 0.65,
       false,
@@ -799,9 +784,6 @@ class _AnimatedIconNudgeState extends State<AnimatedIconNudge>
 
 /// Adegan karakter koki chibi 2D lengkap dengan sendok kayu, wajan ber-uap,
 /// tomat, bawang putih, 3 daun, sinar kuning berurutan, dan kilau bintang.
-///
-/// Jika suatu saat ingin memakai potongan PNG transparan dari gambar referensi,
-/// cukup simpan di `assets/icons/chef_mascot.png` lalu kirim parameter [mascotAsset].
 class AnimatedChefScene extends StatefulWidget {
   final double width;
   final double height;
@@ -868,7 +850,11 @@ class _AnimatedChefSceneState extends State<AnimatedChefScene>
                     offset: Offset(0, dy),
                     child: Transform.rotate(
                       angle: tilt,
-                      child: Transform.scale(scaleX: sx, scaleY: sy, child: child),
+                      child: Transform.scale(
+                        scaleX: sx,
+                        scaleY: sy,
+                        child: child,
+                      ),
                     ),
                   );
                 },
@@ -902,10 +888,8 @@ class _ChefScenePainter extends CustomPainter {
   final Animation<double> animation;
   final bool drawCharacter;
 
-  _ChefScenePainter({
-    required this.animation,
-    this.drawCharacter = true,
-  }) : super(repaint: animation);
+  _ChefScenePainter({required this.animation, this.drawCharacter = true})
+    : super(repaint: animation);
 
   static const Color _outline = Color(0xFF6B3923);
 
@@ -924,10 +908,8 @@ class _ChefScenePainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / 200.0, size.height / 176.0);
 
-    // 1. Sinar kuning ceria berdenyut bergiliran di kiri atas topi koki
     _drawExcitementRays(canvas, t);
 
-    // 2. Daun hijau melayang dengan frekuensi berbeda (terlihat alami)
     _drawLeaf(
       canvas,
       Offset(146, 20 + math.sin(omega + 0.9) * 3.8),
@@ -947,21 +929,18 @@ class _ChefScenePainter extends CustomPainter {
       -0.54 + math.sin(omega + 2.6) * 0.18,
     );
 
-    // 3. Tomat merah segar mengapung kanan atas
     _drawTomato(
       canvas,
       Offset(165, 45 + math.sin(omega + 0.3) * 4.5),
       math.sin(omega + 1.0) * 0.12,
     );
 
-    // 4. Bawang putih mengapung kanan tengah
     _drawGarlic(
       canvas,
       Offset(179, 86 + math.cos(omega + 0.8) * 4.0),
       -math.sin(omega + 1.4) * 0.10,
     );
 
-    // 5. Kilau bintang 4-sudut berkedip bergiliran
     _drawFourPointStar(
       canvas,
       Offset(35, 92 + math.sin(omega + 1.5) * 2.2),
@@ -984,7 +963,6 @@ class _ChefScenePainter extends CustomPainter {
       const Color(0xFFE09724),
     );
 
-    // 6. Karakter koki chibi 2D dengan squash-stretch & secondary motion
     if (drawCharacter) {
       final breath = math.sin(omega);
       final scaleY = 1.0 + breath * 0.026;
@@ -994,23 +972,22 @@ class _ChefScenePainter extends CustomPainter {
       final hatLag = math.sin(omega - 0.90) * 0.042;
       final hatBounce = math.sin(omega - 0.85) * 2.2;
 
-      // Gerakan sendok: lambaian aktif berayun lalu jeda sebentar
-      final spoonWave = math.sin(omega * 2) * 0.16 * (0.65 + 0.35 * math.cos(omega));
-      // Gerakan wajan: double toss cepat lalu tenang
+      final spoonWave =
+          math.sin(omega * 2) * 0.16 * (0.65 + 0.35 * math.cos(omega));
       final panToss = t < 0.55
-          ? math.sin((t / 0.55) * math.pi * 2) * 0.16 * math.sin((t / 0.55) * math.pi)
+          ? math.sin((t / 0.55) * math.pi * 2) *
+                0.16 *
+                math.sin((t / 0.55) * math.pi)
           : 0.0;
 
-      // Kedipan mata senang singkat
       final isBlink = t >= 0.74 && t <= 0.81;
 
       canvas.save();
-      // Pivot squash & stretch tepat di dasar tubuh koki
       canvas.translate(96, 174 + bodyBob);
       canvas.scale(scaleX, scaleY);
       canvas.translate(-96, -174);
 
-      // --- Lengan kiri (penonton) + sendok kayu chunky ---
+      // --- Lengan kiri + sendok kayu ---
       canvas.save();
       canvas.translate(71, 118);
       canvas.rotate(spoonWave);
@@ -1025,7 +1002,6 @@ class _ChefScenePainter extends CustomPainter {
       canvas.drawPath(leftSleeve, Paint()..color = const Color(0xFFFFFCF9));
       canvas.drawPath(leftSleeve, _stroke(2.1));
 
-      // Sendok kayu besar bergaya ilustrasi
       canvas.save();
       canvas.translate(46, 115);
       canvas.rotate(-0.28);
@@ -1059,12 +1035,14 @@ class _ChefScenePainter extends CustomPainter {
             colors: [Color(0xFFD9864C), Color(0xFFA75428)],
           ).createShader(spoonOuter),
       );
-      // Cekungan dalam sendok
       canvas.drawOval(
-        Rect.fromCenter(center: const Offset(0.5, -55.5), width: 17, height: 24),
+        Rect.fromCenter(
+          center: const Offset(0.5, -55.5),
+          width: 17,
+          height: 24,
+        ),
         Paint()..color = const Color(0xFF8B4420),
       );
-      // Rim light hangat di sisi kiri cekungan
       canvas.drawArc(
         Rect.fromCenter(center: const Offset(-1.5, -56), width: 19, height: 27),
         math.pi * 0.72,
@@ -1075,7 +1053,6 @@ class _ChefScenePainter extends CustomPainter {
       canvas.drawOval(spoonOuter, _stroke(2.1));
       canvas.restore();
 
-      // Tangan chubby memegang gagang sendok
       canvas.drawCircle(
         const Offset(46, 115),
         8.0,
@@ -1084,7 +1061,7 @@ class _ChefScenePainter extends CustomPainter {
       canvas.drawCircle(const Offset(46, 115), 8.0, _stroke(2.1));
       canvas.restore();
 
-      // --- Badan / jaket koki putih-krem ---
+      // --- Badan / jaket koki ---
       final coat = Path()
         ..moveTo(64, 178)
         ..cubicTo(65, 134, 69, 112, 79, 106)
@@ -1100,7 +1077,6 @@ class _ChefScenePainter extends CustomPainter {
             colors: [Color(0xFFFFFFFF), Color(0xFFF9ECE2), Color(0xFFEAD4C4)],
           ).createShader(const Rect.fromLTWH(64, 106, 64, 72)),
       );
-      // Bayangan halus samping kanan jaket
       canvas.save();
       canvas.clipPath(coat);
       canvas.drawOval(
@@ -1109,7 +1085,6 @@ class _ChefScenePainter extends CustomPainter {
       );
       canvas.restore();
 
-      // Lipatan double-breasted
       canvas.drawLine(
         const Offset(96, 119),
         const Offset(96, 178),
@@ -1117,7 +1092,6 @@ class _ChefScenePainter extends CustomPainter {
       );
       canvas.drawPath(coat, _stroke(2.2));
 
-      // 4 kancing bulat cokelat khas koki + kilau kecil
       final btnFill = Paint()..color = const Color(0xFF8E4926);
       final btnDot = Paint()..color = const Color(0xFFC97B50);
       for (final pt in const [
@@ -1131,7 +1105,7 @@ class _ChefScenePainter extends CustomPainter {
         canvas.drawCircle(pt, 3.3, _stroke(1.0));
       }
 
-      // Syal / neckerchief terakota
+      // Syal terakota
       final scarfLeft = Path()
         ..moveTo(79, 105)
         ..quadraticBezierTo(86, 116, 94, 112)
@@ -1163,7 +1137,7 @@ class _ChefScenePainter extends CustomPainter {
       canvas.drawOval(knotRect, Paint()..color = const Color(0xFFD07447));
       canvas.drawOval(knotRect, _stroke(1.9));
 
-      // --- Lengan kanan (penonton) + wajan besi & uap ---
+      // --- Lengan kanan + wajan besi & uap ---
       canvas.save();
       canvas.translate(120, 120);
       canvas.rotate(panToss);
@@ -1178,7 +1152,6 @@ class _ChefScenePainter extends CustomPainter {
       canvas.drawPath(rightSleeve, Paint()..color = const Color(0xFFFFFCF9));
       canvas.drawPath(rightSleeve, _stroke(2.1));
 
-      // Gagang wajan
       canvas.drawLine(
         const Offset(128, 131),
         const Offset(146, 123),
@@ -1196,7 +1169,6 @@ class _ChefScenePainter extends CustomPainter {
           ..strokeCap = StrokeCap.round,
       );
 
-      // Badan wajan 3D miring ke penonton
       canvas.save();
       canvas.translate(162, 126);
       canvas.rotate(-0.23);
@@ -1214,10 +1186,13 @@ class _ChefScenePainter extends CustomPainter {
         Paint()..color = const Color(0xFF725A50),
       );
       canvas.drawOval(
-        Rect.fromCenter(center: const Offset(0, 1.0), width: 39.5, height: 13.0),
+        Rect.fromCenter(
+          center: const Offset(0, 1.0),
+          width: 39.5,
+          height: 13.0,
+        ),
         Paint()..color = const Color(0xFF47332C),
       );
-      // Pantulan hangat + percikan minyak kecil
       canvas.drawArc(
         Rect.fromCenter(center: const Offset(-5, 0.2), width: 25, height: 8.5),
         math.pi * 0.88,
@@ -1242,7 +1217,6 @@ class _ChefScenePainter extends CustomPainter {
       );
       canvas.restore();
 
-      // Uap halus mengepul dari wajan
       for (int i = 0; i < 2; i++) {
         final sp = (t * 2 + i * 0.46) % 1.0;
         final alpha = math.sin(sp * math.pi) * 0.72;
@@ -1261,7 +1235,6 @@ class _ChefScenePainter extends CustomPainter {
         );
       }
 
-      // Tangan chubby memegang gagang wajan
       canvas.drawCircle(
         const Offset(128, 131),
         7.4,
@@ -1270,13 +1243,12 @@ class _ChefScenePainter extends CustomPainter {
       canvas.drawCircle(const Offset(128, 131), 7.4, _stroke(2.1));
       canvas.restore();
 
-      // --- Kepala chibi mochi + rambut berlapis + topi koki mengembang ---
+      // --- Kepala chibi + topi koki ---
       canvas.save();
       canvas.translate(96, 102);
       canvas.rotate(headTilt);
       canvas.translate(-96, -102);
 
-      // Telinga kiri & kanan
       for (final cx in const [61.0, 131.0]) {
         canvas.drawOval(
           Rect.fromCenter(center: Offset(cx, 82), width: 12.5, height: 15.0),
@@ -1292,7 +1264,6 @@ class _ChefScenePainter extends CustomPainter {
         );
       }
 
-      // Rambut cokelat sisi belakang
       final hairBack = Path()
         ..addRRect(
           RRect.fromRectAndRadius(
@@ -1303,7 +1274,6 @@ class _ChefScenePainter extends CustomPainter {
       canvas.drawPath(hairBack, Paint()..color = const Color(0xFF633722));
       canvas.drawPath(hairBack, _stroke(2.1));
 
-      // Bentuk wajah mochi berpipi tembem (bukan oval datar)
       final facePath = Path()
         ..moveTo(96, 54)
         ..cubicTo(118, 54, 129, 66, 130, 81)
@@ -1321,7 +1291,6 @@ class _ChefScenePainter extends CustomPainter {
           ).createShader(const Rect.fromLTWH(60, 54, 72, 52)),
       );
 
-      // Bayangan lembut poni jatuh ke dahi (efek 2.5D)
       canvas.save();
       canvas.clipPath(facePath);
       final bangShadow = Path()
@@ -1342,7 +1311,6 @@ class _ChefScenePainter extends CustomPainter {
       canvas.restore();
       canvas.drawPath(facePath, _stroke(2.1));
 
-      // Poni rambut tebal bergelombang + highlight
       final bangs = Path()
         ..moveTo(61, 72)
         ..cubicTo(60, 52, 78, 46, 96, 46)
@@ -1377,7 +1345,6 @@ class _ChefScenePainter extends CustomPainter {
       );
       canvas.drawPath(bangs, _stroke(2.0));
 
-      // Pipi merona lembut (soft blush blur)
       final blush = Paint()
         ..color = const Color(0xFFF38B76).withValues(alpha: 0.62)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2);
@@ -1386,11 +1353,14 @@ class _ChefScenePainter extends CustomPainter {
         blush,
       );
       canvas.drawOval(
-        Rect.fromCenter(center: const Offset(117, 89), width: 13.5, height: 8.0),
+        Rect.fromCenter(
+          center: const Offset(117, 89),
+          width: 13.5,
+          height: 8.0,
+        ),
         blush,
       );
 
-      // Mata tersenyum melengkung (^ ^) tebal + kedipan senang singkat
       if (isBlink) {
         canvas.drawLine(
           const Offset(74.5, 83),
@@ -1404,14 +1374,22 @@ class _ChefScenePainter extends CustomPainter {
         );
       } else {
         canvas.drawArc(
-          Rect.fromCenter(center: const Offset(80.5, 82.5), width: 12.2, height: 10.6),
+          Rect.fromCenter(
+            center: const Offset(80.5, 82.5),
+            width: 12.2,
+            height: 10.6,
+          ),
           math.pi * 1.07,
           math.pi * 0.86,
           false,
           _stroke(3.4, const Color(0xFF421F12)),
         );
         canvas.drawArc(
-          Rect.fromCenter(center: const Offset(111.5, 82.5), width: 12.2, height: 10.6),
+          Rect.fromCenter(
+            center: const Offset(111.5, 82.5),
+            width: 12.2,
+            height: 10.6,
+          ),
           math.pi * 1.07,
           math.pi * 0.86,
           false,
@@ -1419,7 +1397,6 @@ class _ChefScenePainter extends CustomPainter {
         );
       }
 
-      // Senyum lebar ceria + lidah merah muda lembut
       final mouth = Path()
         ..moveTo(88.5, 87.0)
         ..quadraticBezierTo(96.0, 89.2, 103.5, 87.0)
@@ -1430,13 +1407,16 @@ class _ChefScenePainter extends CustomPainter {
       canvas.save();
       canvas.clipPath(mouth);
       canvas.drawOval(
-        Rect.fromCenter(center: const Offset(96, 97.6), width: 12.0, height: 7.5),
+        Rect.fromCenter(
+          center: const Offset(96, 97.6),
+          width: 12.0,
+          height: 7.5,
+        ),
         Paint()..color = const Color(0xFFF69380),
       );
       canvas.restore();
       canvas.drawPath(mouth, _stroke(1.85));
 
-      // --- Topi koki mengembang besar (lagged secondary motion!) ---
       canvas.save();
       canvas.translate(96, 52 + hatBounce);
       canvas.rotate(-0.04 + hatLag);
@@ -1456,9 +1436,7 @@ class _ChefScenePainter extends CustomPainter {
         );
       }
 
-      // Pass 1: garis luar hangat menyatu
       drawToqueSilhouette(Paint()..color = _outline, 2.2);
-      // Pass 2: isi putih-krem bersih
       final toqueClip = Path()
         ..addOval(Rect.fromCircle(center: const Offset(69, 34), radius: 16.5))
         ..addOval(Rect.fromCircle(center: const Offset(123, 34), radius: 17.0))
@@ -1472,7 +1450,6 @@ class _ChefScenePainter extends CustomPainter {
         );
       drawToqueSilhouette(Paint()..color = const Color(0xFFFFFDFA), 0.0);
 
-      // Shading volume krem-abu lembut + lipatan kain + kilau putih
       canvas.save();
       canvas.clipPath(toqueClip);
       canvas.drawOval(
@@ -1501,7 +1478,6 @@ class _ChefScenePainter extends CustomPainter {
       );
       canvas.restore();
 
-      // Pita topi melengkung pas di atas poni
       final band = Path()
         ..moveTo(67, 45.5)
         ..quadraticBezierTo(96, 41.0, 125, 45.5)
@@ -1519,12 +1495,12 @@ class _ChefScenePainter extends CustomPainter {
       );
       canvas.drawPath(band, _stroke(2.0));
 
-      canvas.restore(); // akhir hat
-      canvas.restore(); // akhir head
-      canvas.restore(); // akhir body squash-stretch
+      canvas.restore();
+      canvas.restore();
+      canvas.restore();
     }
 
-    canvas.restore(); // akhir scale 200x176
+    canvas.restore();
   }
 
   void _drawExcitementRays(Canvas canvas, double t) {
@@ -1536,7 +1512,6 @@ class _ChefScenePainter extends CustomPainter {
 
     for (int i = 0; i < rays.length; i++) {
       final r = rays[i];
-      // Pop bergiliran berurutan (efek ceria!)
       final phase = (t * 2 + i * 0.22) % 1.0;
       final pop = 0.62 + 0.42 * math.sin(phase * math.pi);
       final alpha = (0.55 + 0.45 * math.sin(phase * math.pi)).clamp(0.0, 1.0);
@@ -1582,7 +1557,11 @@ class _ChefScenePainter extends CustomPainter {
         ).createShader(rect),
     );
     canvas.drawOval(
-      Rect.fromCenter(center: const Offset(-6.5, -4.0), width: 8.5, height: 5.0),
+      Rect.fromCenter(
+        center: const Offset(-6.5, -4.0),
+        width: 8.5,
+        height: 5.0,
+      ),
       Paint()..color = Colors.white.withValues(alpha: 0.48),
     );
     canvas.drawOval(rect, _stroke(1.75));
@@ -1711,10 +1690,30 @@ void _drawFourPointStar(
   final inner = radius * 0.32;
   final path = Path()
     ..moveTo(center.dx, center.dy - radius)
-    ..quadraticBezierTo(center.dx + inner, center.dy - inner, center.dx + radius, center.dy)
-    ..quadraticBezierTo(center.dx + inner, center.dy + inner, center.dx, center.dy + radius)
-    ..quadraticBezierTo(center.dx - inner, center.dy + inner, center.dx - radius, center.dy)
-    ..quadraticBezierTo(center.dx - inner, center.dy - inner, center.dx, center.dy - radius)
+    ..quadraticBezierTo(
+      center.dx + inner,
+      center.dy - inner,
+      center.dx + radius,
+      center.dy,
+    )
+    ..quadraticBezierTo(
+      center.dx + inner,
+      center.dy + inner,
+      center.dx,
+      center.dy + radius,
+    )
+    ..quadraticBezierTo(
+      center.dx - inner,
+      center.dy + inner,
+      center.dx - radius,
+      center.dy,
+    )
+    ..quadraticBezierTo(
+      center.dx - inner,
+      center.dy - inner,
+      center.dx,
+      center.dy - radius,
+    )
     ..close();
   canvas.drawPath(path, Paint()..color = fillColor);
   canvas.drawPath(

@@ -4,6 +4,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
+import '../data/kos_recipes_data.dart';
 import '../models/favorite_model.dart';
 import '../models/recipe_model.dart';
 import '../models/recipe_note_model.dart';
@@ -18,18 +19,6 @@ typedef DraftMap = Map<String, dynamic>;
 class RecipeProvider extends ChangeNotifier {
   static const int maxSearchCacheItems = 30;
 
-  /// Kategori asli TheMealDB ('Semua' = tanpa filter).
-  static const List<String> defaultCategories = [
-    'Semua',
-    'Chicken',
-    'Beef',
-    'Seafood',
-    'Vegetarian',
-    'Pasta',
-    'Breakfast',
-    'Dessert',
-  ];
-
   final ApiService apiService;
   final DatabaseHelper dbHelper;
   final PreferencesHelper prefsHelper;
@@ -40,7 +29,7 @@ class RecipeProvider extends ChangeNotifier {
   bool _isDarkMode = false;
   String _lastCategory = 'Semua';
   String _lastSearchQuery = '';
-  final List<String> _categories = List<String>.from(defaultCategories);
+  final List<String> _categories = ['Semua'];
   List<RecipeModel> _recentCache = [];
   List<FavoriteModel> _favorites = [];
   List<RecipeNoteModel> _notes = [];
@@ -48,12 +37,7 @@ class RecipeProvider extends ChangeNotifier {
   List<DraftMap> _notifications = [];
 
   final Map<String, int> _ingredientCounts = {};
-  final Map<String, String> _queryHints = {};
-  final Set<String> _queuedDetailIds = {};
-  final Set<String> _loadingDetailIds = {};
-  final Set<String> _failedDetailIds = {};
   final Set<String> _prefetchedImageUrls = {};
-  bool _isFetchingBatch = false;
 
   String? _boundUserId;
   bool _isSyncing = false;
@@ -79,13 +63,16 @@ class RecipeProvider extends ChangeNotifier {
        prefsHelper = prefsHelper ?? PreferencesHelper(),
        _shouldPrefetchImages =
            prefetchImages ??
-           (dbHelper == null || identical(dbHelper, DatabaseHelper.instance));
+           (dbHelper == null || identical(dbHelper, DatabaseHelper.instance)) {
+    _refreshCategoriesFromLocal();
+  }
 
   bool get isDarkMode => _isDarkMode;
   ThemeMode get themeMode => _isDarkMode ? ThemeMode.dark : ThemeMode.light;
   String get lastCategory => _lastCategory;
   String get lastSearchQuery => _lastSearchQuery;
-  List<String> get categories => _categories;
+  List<String> get categories => List.unmodifiable(_categories);
+  List<RecipeModel> get localRecipes => kosIndonesianRecipes;
   List<RecipeModel> get recentCache => _recentCache;
   List<FavoriteModel> get favorites => _favorites;
   List<RecipeNoteModel> get notes => _notes;
@@ -100,6 +87,25 @@ class RecipeProvider extends ChangeNotifier {
   int get pendingCount =>
       _favorites.where((item) => item.syncStatus != 'synced').length;
 
+  void _refreshCategoriesFromLocal() {
+    final dynamicCategories =
+        kosIndonesianRecipes
+            .map((r) => r.category.trim())
+            .where((c) => c.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
+
+    _categories
+      ..clear()
+      ..add('Semua')
+      ..addAll(dynamicCategories);
+
+    if (!_categories.contains(_lastCategory)) {
+      _lastCategory = 'Semua';
+    }
+  }
+
   String? consumeNotificationBanner() {
     final text = _pendingNotificationBanner;
     _pendingNotificationBanner = null;
@@ -107,6 +113,7 @@ class RecipeProvider extends ChangeNotifier {
   }
 
   Future<void> init() async {
+    _refreshCategoriesFromLocal();
     try {
       _isDarkMode = await prefsHelper.getIsDarkMode();
       final savedCategory = await prefsHelper.getLastCategory();
@@ -124,6 +131,8 @@ class RecipeProvider extends ChangeNotifier {
   }
 
   Future<void> reloadLocalData() async {
+    _refreshCategoriesFromLocal();
+
     try {
       _submittedDrafts = await prefsHelper.getSubmittedDrafts(
         uid: _boundUserId,
@@ -134,6 +143,17 @@ class RecipeProvider extends ChangeNotifier {
 
     try {
       final uid = _boundUserId ?? 'local_user';
+
+      // Bersihkan sisa cache lama non-lokal (TheMealDB) agar tidak muncul lagi.
+      final db = await dbHelper.database;
+      await db.delete(
+        DatabaseHelper.tableSearchCache,
+        where: "id NOT LIKE 'kos_%'",
+      );
+
+      // Pastikan seluruh resep lokal selalu tersimpan di cache offline SQLite.
+      await dbHelper.cacheSearchResults(kosIndonesianRecipes, query: '');
+
       _recentCache = await dbHelper.getSearchCache(limit: maxSearchCacheItems);
       _favorites = await dbHelper.getFavorites(userId: uid);
       _notes = await dbHelper.getAllNotes(userId: uid);
@@ -141,10 +161,18 @@ class RecipeProvider extends ChangeNotifier {
       _safeNotify();
     } catch (e) {
       debugPrint('Gagal membaca SQLite lokal: $e');
+      _recentCache = List<RecipeModel>.from(kosIndonesianRecipes);
+      _seedIngredientCounts();
+      _safeNotify();
     }
   }
 
   void _seedIngredientCounts() {
+    for (final recipe in kosIndonesianRecipes) {
+      if (recipe.ingredients.isNotEmpty) {
+        _ingredientCounts[recipe.id] = recipe.ingredients.length;
+      }
+    }
     for (final recipe in _recentCache) {
       if (recipe.ingredients.isNotEmpty) {
         _ingredientCounts[recipe.id] = recipe.ingredients.length;
@@ -167,223 +195,17 @@ class RecipeProvider extends ChangeNotifier {
     _prefetchedImageUrls.add(clean);
     try {
       await DefaultCacheManager().downloadFile(clean);
-    } catch (_) {
-      // Kegagalan cache gambar tidak boleh menghambat penyimpanan detail teks.
+    } catch (e) {
+      debugPrint('Prefetch gambar dilewati ($clean): $e');
     }
   }
 
-  void _queueMissingDetails(Iterable<RecipeModel> recipes) {
-    if (_isDisposed) return;
-    var added = false;
-    for (final recipe in recipes.take(maxSearchCacheItems)) {
-      if (recipe.id.isEmpty || recipe.isLocalKos) continue;
-      if (recipe.hasCompleteDetails) {
-        if (recipe.ingredients.isNotEmpty) {
-          _ingredientCounts[recipe.id] = recipe.ingredients.length;
-        }
-        if (_shouldPrefetchImages) {
-          unawaited(_prefetchImage(recipe.thumbnail));
-        }
-        continue;
-      }
-      if (!_loadingDetailIds.contains(recipe.id) &&
-          !_queuedDetailIds.contains(recipe.id) &&
-          !_failedDetailIds.contains(recipe.id)) {
-        _queuedDetailIds.add(recipe.id);
-        added = true;
-      }
-    }
-    if (added) {
-      _scheduleBatchFetch();
-    }
-  }
-
-  /// Mengembalikan jumlah bahan asli jika sudah tersedia, atau null bila sedang dimuat.
   int? getIngredientCount(RecipeModel recipe) {
     if (recipe.ingredients.isNotEmpty) {
       _ingredientCounts[recipe.id] = recipe.ingredients.length;
       return recipe.ingredients.length;
     }
-
-    final cachedCount = _ingredientCounts[recipe.id];
-    if (cachedCount != null) return cachedCount;
-
-    final favIndex = _favorites.indexWhere((f) => f.id == recipe.id);
-    if (favIndex != -1) {
-      final favRecipe = _favorites[favIndex].toRecipeModel();
-      if (favRecipe.ingredients.isNotEmpty) {
-        final count = favRecipe.ingredients.length;
-        _ingredientCounts[recipe.id] = count;
-        return count;
-      }
-    }
-
-    if (!_isDisposed &&
-        !recipe.isLocalKos &&
-        !_loadingDetailIds.contains(recipe.id) &&
-        !_queuedDetailIds.contains(recipe.id) &&
-        !_failedDetailIds.contains(recipe.id)) {
-      _queuedDetailIds.add(recipe.id);
-      _scheduleBatchFetch();
-    }
-    return null;
-  }
-
-  void _scheduleBatchFetch() {
-    if (_isFetchingBatch || _isDisposed) return;
-    _isFetchingBatch = true;
-
-    Future.microtask(() async {
-      try {
-        while (!_isDisposed && _queuedDetailIds.isNotEmpty) {
-          // Ambil maksimal 5 resep sekaligus agar cepat & tidak membebani API.
-          final batch = _queuedDetailIds.take(5).toList();
-          _queuedDetailIds.removeAll(batch);
-          _loadingDetailIds.addAll(batch);
-
-          var changed = false;
-          await Future.wait(
-            batch.map((id) async {
-              try {
-                // Cek cache SQLite terlebih dahulu (aman untuk mode offline).
-                final cached = await dbHelper.getCachedRecipeById(id);
-                if (cached != null && cached.hasCompleteDetails) {
-                  _ingredientCounts[id] = cached.ingredients.length;
-                  _failedDetailIds.remove(id);
-                  if (_shouldPrefetchImages) {
-                    unawaited(_prefetchImage(cached.thumbnail));
-                  }
-                  changed = true;
-                  return;
-                }
-
-                if (cached != null && cached.ingredients.isNotEmpty) {
-                  _ingredientCounts[id] = cached.ingredients.length;
-                  changed = true;
-                }
-
-                final detail = await apiService.getRecipeDetail(id);
-                if (detail != null) {
-                  if (detail.ingredients.isNotEmpty) {
-                    _ingredientCounts[id] = detail.ingredients.length;
-                  }
-                  _failedDetailIds.remove(id);
-
-                  final hintQuery =
-                      _queryHints[id] ??
-                      (detail.category.isNotEmpty
-                          ? detail.category
-                          : detail.name);
-                  try {
-                    await dbHelper.cacheSearchResults(
-                      [detail],
-                      query: hintQuery,
-                    );
-                  } catch (e) {
-                    debugPrint('Gagal menyimpan detail ke cache: $e');
-                  }
-
-                  await _upgradeFavoriteIfNeeded(detail);
-
-                  if (_shouldPrefetchImages) {
-                    unawaited(_prefetchImage(detail.thumbnail));
-                  }
-                  changed = true;
-                } else {
-                  _failedDetailIds.add(id);
-                }
-              } catch (_) {
-                _failedDetailIds.add(id);
-              } finally {
-                _loadingDetailIds.remove(id);
-              }
-            }),
-          );
-
-          if (changed && !_isDisposed) {
-            try {
-              _recentCache = await dbHelper.getSearchCache(
-                limit: maxSearchCacheItems,
-              );
-              _seedIngredientCounts();
-            } catch (e) {
-              debugPrint('Gagal menyegarkan cache: $e');
-            }
-            _safeNotify();
-          }
-        }
-      } finally {
-        _isFetchingBatch = false;
-      }
-    });
-  }
-
-  Future<void> _upgradeFavoriteIfNeeded(RecipeModel detail) async {
-    final index = _favorites.indexWhere((f) => f.id == detail.id);
-    if (index == -1) return;
-
-    final existing = _favorites[index];
-    if (existing.toRecipeModel().hasCompleteDetails) return;
-    if (!detail.hasFullDetails) return;
-
-    final uid = _boundUserId ?? 'local_user';
-    var updated = FavoriteModel.fromRecipe(
-      detail,
-      userId: uid,
-      syncStatus: existing.syncStatus == 'synced'
-          ? 'pending'
-          : existing.syncStatus,
-    );
-
-    _favorites = [
-      for (final f in _favorites) f.id == detail.id ? updated : f,
-    ];
-    try {
-      await dbHelper.upsertFavorite(updated);
-    } catch (e) {
-      debugPrint('Gagal memperbarui detail favorit lokal: $e');
-    }
-
-    if (_boundUserId != null && firestoreService != null) {
-      try {
-        await firestoreService!.upsertFavorite(_boundUserId!, updated);
-        await dbHelper.updateFavoriteSyncStatus(
-          updated.id,
-          'synced',
-          userId: uid,
-        );
-        updated = updated.copyWith(syncStatus: 'synced');
-        _favorites = [
-          for (final f in _favorites) f.id == detail.id ? updated : f,
-        ];
-      } catch (_) {
-        // Akan disinkronkan saat koneksi kembali tersedia.
-      }
-    }
-  }
-
-  Future<void> _enrichFavoriteInBackground(String recipeId) async {
-    if (_isDisposed) return;
-    try {
-      final detail = await apiService.getRecipeDetail(recipeId);
-      if (detail == null || _isDisposed) return;
-
-      final hintQuery =
-          _queryHints[recipeId] ??
-          (detail.category.isNotEmpty ? detail.category : detail.name);
-      await dbHelper.cacheSearchResults([detail], query: hintQuery);
-      if (detail.ingredients.isNotEmpty) {
-        _ingredientCounts[detail.id] = detail.ingredients.length;
-      }
-      await _upgradeFavoriteIfNeeded(detail);
-      if (_shouldPrefetchImages) {
-        unawaited(_prefetchImage(detail.thumbnail));
-      }
-      _recentCache = await dbHelper.getSearchCache(limit: maxSearchCacheItems);
-      _safeNotify();
-    } catch (_) {
-      // Tetap gunakan data lokal jika sedang offline.
-    }
+    return _ingredientCounts[recipe.id];
   }
 
   void bindUser(String? uid) {
@@ -432,7 +254,6 @@ class RecipeProvider extends ChangeNotifier {
                   );
                 }
               }
-              // Hapus lokal yang sudah dihapus dari perangkat lain.
               final remoteIds = remoteList.map((f) => f.id).toSet();
               for (final f in await dbHelper.getFavorites(userId: uid)) {
                 if (f.syncStatus == 'synced' && !remoteIds.contains(f.id)) {
@@ -446,27 +267,33 @@ class RecipeProvider extends ChangeNotifier {
               if (pendingCount > 0) await syncWithCloud();
             },
             onError: (Object error) {
+              debugPrint('Gagal memantau favorit Firestore: $error');
               _syncMessage = 'Offline / gagal memantau Firestore';
               _safeNotify();
             },
           );
 
-      _notesSub = firestoreService!.watchNotes(uid, serverOnly: true).listen((
-        remoteNotes,
-      ) async {
-        if (_isDisposed || _boundUserId != uid) return;
-        for (final note in remoteNotes) {
-          await dbHelper.upsertNote(note.copyWith(userId: uid));
-        }
-        final remoteIds = remoteNotes.map((n) => n.id).toSet();
-        for (final n in await dbHelper.getAllNotes(userId: uid)) {
-          if (!remoteIds.contains(n.id)) {
-            await dbHelper.deleteNote(n.id, userId: uid);
-          }
-        }
-        _notes = await dbHelper.getAllNotes(userId: uid);
-        _safeNotify();
-      }, onError: (_) {});
+      _notesSub = firestoreService!
+          .watchNotes(uid, serverOnly: true)
+          .listen(
+            (remoteNotes) async {
+              if (_isDisposed || _boundUserId != uid) return;
+              for (final note in remoteNotes) {
+                await dbHelper.upsertNote(note.copyWith(userId: uid));
+              }
+              final remoteIds = remoteNotes.map((n) => n.id).toSet();
+              for (final n in await dbHelper.getAllNotes(userId: uid)) {
+                if (!remoteIds.contains(n.id)) {
+                  await dbHelper.deleteNote(n.id, userId: uid);
+                }
+              }
+              _notes = await dbHelper.getAllNotes(userId: uid);
+              _safeNotify();
+            },
+            onError: (Object error) {
+              debugPrint('Gagal memantau catatan Firestore: $error');
+            },
+          );
 
       if (fcmService != null) {
         final token = await fcmService!.initializeForUser(
@@ -543,10 +370,12 @@ class RecipeProvider extends ChangeNotifier {
     }
   }
 
+  /// Pencarian & filter murni dari resep lokal DapurKos (tanpa TheMealDB).
   Future<List<RecipeModel>> fetchRecipes({
     String query = '',
     String category = '',
   }) async {
+    _refreshCategoriesFromLocal();
     final cleanQuery = query.trim();
     final targetCategory = category.trim().isNotEmpty
         ? category.trim()
@@ -555,100 +384,47 @@ class RecipeProvider extends ChangeNotifier {
     if (cleanQuery.isNotEmpty) {
       _lastSearchQuery = cleanQuery;
       await prefsHelper.setLastSearchQuery(cleanQuery);
-      return _fromApi(
-        cacheKey: cleanQuery,
-        request: () => apiService.searchRecipes(cleanQuery),
+    } else {
+      final validCategory = _categories.contains(targetCategory)
+          ? targetCategory
+          : 'Semua';
+      _lastCategory = validCategory;
+      _lastSearchQuery = '';
+      await prefsHelper.setLastCategory(validCategory);
+      await prefsHelper.setLastSearchQuery('');
+    }
+
+    final lowerQuery = cleanQuery.toLowerCase();
+    final filtered = kosIndonesianRecipes.where((recipe) {
+      final matchCategory =
+          _lastCategory == 'Semua' ||
+          lowerQuery.isNotEmpty ||
+          recipe.category.toLowerCase() == _lastCategory.toLowerCase();
+
+      if (!matchCategory) return false;
+      if (lowerQuery.isEmpty) return true;
+
+      final inName = recipe.name.toLowerCase().contains(lowerQuery);
+      final inCategory = recipe.category.toLowerCase().contains(lowerQuery);
+      final inIngredients = recipe.ingredients.any(
+        (item) => item.toLowerCase().contains(lowerQuery),
       );
-    }
-
-    final validCategory = _categories.contains(targetCategory)
-        ? targetCategory
-        : 'Semua';
-    _lastCategory = validCategory;
-    _lastSearchQuery = '';
-    await prefsHelper.setLastCategory(validCategory);
-    await prefsHelper.setLastSearchQuery('');
-
-    final isAll = validCategory == 'Semua';
-    return _fromApi(
-      cacheKey: isAll ? '' : validCategory,
-      request: () => isAll
-          ? apiService.searchRecipes('')
-          : apiService.getRecipesByCategory(validCategory),
-    );
-  }
-
-  /// GET dari TheMealDB; jika gagal, pakai cache SQLite (offline-first).
-  Future<List<RecipeModel>> _fromApi({
-    required String cacheKey,
-    required Future<List<RecipeModel>> Function() request,
-  }) async {
-    List<RecipeModel> results;
-    var isOfflineFallback = false;
+      return inName || inCategory || inIngredients;
+    }).toList();
 
     try {
-      results = await request();
-      _failedDetailIds.clear();
-
-      if (cacheKey.isNotEmpty) {
-        for (final recipe in results.take(maxSearchCacheItems)) {
-          if (recipe.id.isNotEmpty) {
-            _queryHints[recipe.id] = cacheKey;
-          }
-        }
+      if (filtered.isNotEmpty) {
+        await dbHelper.cacheSearchResults(filtered, query: cleanQuery);
       }
-
-      try {
-        await dbHelper.cacheSearchResults(results, query: cacheKey);
-      } catch (e) {
-        debugPrint('Gagal menyimpan cache: $e');
-      }
-    } on ApiException {
-      isOfflineFallback = true;
-      try {
-        results = await dbHelper.getSearchCache(
-          query: cacheKey,
-          limit: maxSearchCacheItems,
-        );
-      } catch (_) {
-        results = [];
-      }
-
-      // Pastikan _recentCache tetap terbaru dari SQLite meski query kosong.
-      try {
-        _recentCache = await dbHelper.getSearchCache(
-          limit: maxSearchCacheItems,
-        );
-        _seedIngredientCounts();
-        _safeNotify();
-      } catch (e) {
-        debugPrint('Gagal membaca cache: $e');
-      }
-
-      // Cache juga kosong: biarkan FutureBuilder menampilkan error.
-      if (results.isEmpty) rethrow;
-    }
-
-    for (final recipe in results) {
-      if (recipe.ingredients.isNotEmpty) {
-        _ingredientCounts[recipe.id] = recipe.ingredients.length;
-      }
-    }
-
-    try {
       _recentCache = await dbHelper.getSearchCache(limit: maxSearchCacheItems);
-      _seedIngredientCounts();
-      _safeNotify();
     } catch (e) {
-      debugPrint('Gagal membaca cache: $e');
+      debugPrint('Gagal memperbarui cache lokal: $e');
+      _recentCache = filtered.isNotEmpty ? filtered : kosIndonesianRecipes;
     }
 
-    // Saat online, langsung lengkapi detail teks & foto cache di background.
-    if (!isOfflineFallback) {
-      _queueMissingDetails(results);
-    }
-
-    return results;
+    _seedIngredientCounts();
+    _safeNotify();
+    return filtered;
   }
 
   Future<RecipeModel> getRecipeDetail(RecipeModel baseRecipe) async {
@@ -656,80 +432,27 @@ class RecipeProvider extends ChangeNotifier {
       if (baseRecipe.ingredients.isNotEmpty) {
         _ingredientCounts[baseRecipe.id] = baseRecipe.ingredients.length;
       }
-      if (_shouldPrefetchImages) {
-        unawaited(_prefetchImage(baseRecipe.thumbnail));
-      }
       return baseRecipe;
     }
 
-    var bestLocal = baseRecipe;
-
-    final favIndex = _favorites.indexWhere((f) => f.id == baseRecipe.id);
-    if (favIndex != -1) {
-      final favRecipe = _favorites[favIndex].toRecipeModel();
-      if (favRecipe.hasCompleteDetails) {
-        _ingredientCounts[favRecipe.id] = favRecipe.ingredients.length;
-        if (_shouldPrefetchImages) {
-          unawaited(_prefetchImage(favRecipe.thumbnail));
-        }
-        return favRecipe;
+    final localMatch = kosIndonesianRecipes.where((r) => r.id == baseRecipe.id);
+    if (localMatch.isNotEmpty) {
+      final match = localMatch.first;
+      if (match.ingredients.isNotEmpty) {
+        _ingredientCounts[match.id] = match.ingredients.length;
       }
-      if (favRecipe.hasFullDetails && !bestLocal.hasFullDetails) {
-        bestLocal = favRecipe;
-      }
+      return match;
     }
 
-    try {
-      final cached = await dbHelper.getCachedRecipeById(baseRecipe.id);
-      if (cached != null) {
-        if (cached.hasCompleteDetails) {
-          _ingredientCounts[cached.id] = cached.ingredients.length;
-          if (_shouldPrefetchImages) {
-            unawaited(_prefetchImage(cached.thumbnail));
-          }
-          return cached;
-        }
-        if (cached.hasFullDetails && !bestLocal.hasFullDetails) {
-          bestLocal = cached;
-        }
+    final cached = await dbHelper.getCachedRecipeById(baseRecipe.id);
+    if (cached != null && cached.hasCompleteDetails) {
+      if (_shouldPrefetchImages) {
+        unawaited(_prefetchImage(cached.thumbnail));
       }
-    } catch (e) {
-      debugPrint('Gagal membaca detail cache: $e');
+      return cached;
     }
 
-    if (bestLocal.isLocalKos) {
-      return bestLocal;
-    }
-
-    try {
-      final detail = await apiService.getRecipeDetail(baseRecipe.id);
-      if (detail != null) {
-        if (detail.ingredients.isNotEmpty) {
-          _ingredientCounts[detail.id] = detail.ingredients.length;
-          _failedDetailIds.remove(detail.id);
-        }
-        final hintQuery =
-            _queryHints[detail.id] ??
-            (detail.category.isNotEmpty ? detail.category : detail.name);
-        try {
-          await dbHelper.cacheSearchResults([detail], query: hintQuery);
-          _recentCache = await dbHelper.getSearchCache(
-            limit: maxSearchCacheItems,
-          );
-        } catch (e) {
-          debugPrint('Gagal menyimpan detail ke cache: $e');
-        }
-        await _upgradeFavoriteIfNeeded(detail);
-        if (_shouldPrefetchImages) {
-          unawaited(_prefetchImage(detail.thumbnail));
-        }
-        _safeNotify();
-        return detail;
-      }
-    } catch (_) {
-      // Tetap kembalikan data lokal/cache jika sedang offline.
-    }
-    return bestLocal;
+    return baseRecipe;
   }
 
   bool isFavorite(String recipeId) =>
@@ -748,7 +471,8 @@ class RecipeProvider extends ChangeNotifier {
         try {
           await firestoreService!.deleteFavorite(_boundUserId!, recipe.id);
           _syncMessage = 'Tersinkronisasi dengan Cloud Firestore';
-        } catch (_) {
+        } catch (e) {
+          debugPrint('Gagal menghapus favorit di Firestore: $e');
           _syncMessage = 'Dihapus lokal (offline)';
         }
         _safeNotify();
@@ -756,28 +480,14 @@ class RecipeProvider extends ChangeNotifier {
       return false;
     }
 
-    var targetRecipe = recipe;
-    if (!targetRecipe.hasCompleteDetails) {
-      try {
-        final cached = await dbHelper.getCachedRecipeById(recipe.id);
-        if (cached != null &&
-            (cached.hasCompleteDetails ||
-                (cached.hasFullDetails && !targetRecipe.hasFullDetails))) {
-          targetRecipe = cached;
-        }
-      } catch (_) {
-        // Lanjut simpan objek yang tersedia.
-      }
-    }
-
     final newFav = FavoriteModel.fromRecipe(
-      targetRecipe,
+      recipe,
       userId: uid,
       syncStatus: 'pending',
     );
     _favorites = [newFav, ..._favorites.where((item) => item.id != recipe.id)];
-    if (targetRecipe.ingredients.isNotEmpty) {
-      _ingredientCounts[targetRecipe.id] = targetRecipe.ingredients.length;
+    if (recipe.ingredients.isNotEmpty) {
+      _ingredientCounts[recipe.id] = recipe.ingredients.length;
     }
     _safeNotify();
     await dbHelper.upsertFavorite(newFav);
@@ -796,19 +506,15 @@ class RecipeProvider extends ChangeNotifier {
             )
             .toList();
         _syncMessage = 'Tersinkronisasi dengan Cloud Firestore';
-      } catch (_) {
+      } catch (e) {
+        debugPrint('Gagal menyinkronkan favorit ke Firestore: $e');
         _syncMessage = 'Tersimpan lokal (menunggu internet)';
       }
       _safeNotify();
     }
-
-    if (!targetRecipe.hasCompleteDetails && !recipe.isLocalKos) {
-      unawaited(_enrichFavoriteInBackground(recipe.id));
-    }
     return true;
   }
 
-  /// Stream realtime Firestore untuk StreamBuilder (null jika belum login).
   Stream<List<RecipeNoteModel>>? notesStream() =>
       _boundUserId == null ? null : firestoreService?.watchNotes(_boundUserId!);
 
@@ -838,7 +544,8 @@ class RecipeProvider extends ChangeNotifier {
     if (_boundUserId != null && firestoreService != null) {
       try {
         await firestoreService!.upsertNote(_boundUserId!, note);
-      } catch (_) {
+      } catch (e) {
+        debugPrint('Gagal menyimpan catatan ke Firestore: $e');
         _syncMessage = 'Catatan tersimpan lokal (offline)';
         _safeNotify();
       }
@@ -853,8 +560,8 @@ class RecipeProvider extends ChangeNotifier {
     if (_boundUserId != null && firestoreService != null) {
       try {
         await firestoreService!.deleteNote(_boundUserId!, noteId);
-      } catch (_) {
-        // Dihapus lokal dulu jika offline.
+      } catch (e) {
+        debugPrint('Gagal menghapus catatan di Firestore: $e');
       }
     }
   }
@@ -878,7 +585,8 @@ class RecipeProvider extends ChangeNotifier {
       _syncMessage = pending.isEmpty
           ? 'Semua data sudah tersinkron'
           : '${pending.length} favorit berhasil disinkronkan';
-    } catch (_) {
+    } catch (e) {
+      debugPrint('Gagal sinkron ke Cloud Firestore: $e');
       _syncMessage = 'Gagal sinkron (mode offline)';
     } finally {
       _isSyncing = false;
@@ -886,7 +594,6 @@ class RecipeProvider extends ChangeNotifier {
     }
   }
 
-  /// Simpan dulu secara lokal, baru POST. Gagal kirim tidak menghilangkan data.
   Future<DraftMap> submitProposal({
     required String title,
     required String category,
@@ -916,8 +623,8 @@ class RecipeProvider extends ChangeNotifier {
         instructions: (draft['instructions'] ?? '').toString(),
       );
       result = {...draft, 'sent': true};
-    } on ApiException {
-      // Tetap tersimpan sebagai "belum terkirim".
+    } on ApiException catch (e) {
+      debugPrint('Gagal mengirim usulan resep ke server: $e');
     }
     _submittedDrafts = [
       for (final d in _submittedDrafts) identical(d, draft) ? result : d,
@@ -947,7 +654,6 @@ class RecipeProvider extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
-    _queuedDetailIds.clear();
     _favoritesSub?.cancel();
     _notesSub?.cancel();
     apiService.dispose();

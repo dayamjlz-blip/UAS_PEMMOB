@@ -15,6 +15,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Mi & Nasi',
     area: 'Indonesia',
     thumbnail: 'assets/images/nasi_goreng.jpg',
+    estimatedPrice: 8000,
     ingredients: [
       '1 piring nasi sisa semalam',
       '1 butir telur',
@@ -36,6 +37,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Lauk Hemat',
     area: 'Indonesia',
     thumbnail: 'assets/images/telur_dadar.jpg',
+    estimatedPrice: 7000,
     ingredients: [
       '2 butir telur',
       '2 sdm tepung terigu / tepung bumbu',
@@ -56,6 +58,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Sayur',
     area: 'Indonesia',
     thumbnail: 'assets/images/tumis_kangkung.jpg',
+    estimatedPrice: 5000,
     ingredients: [
       '1 ikat kangkung (siangi dan cuci bersih)',
       '2 siung bawang merah (iris)',
@@ -76,6 +79,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Berkuah',
     area: 'Indonesia',
     thumbnail: 'assets/images/sop_tahu_bakso.jpg',
+    estimatedPrice: 8000,
     ingredients: [
       '1 kotak tahu putih (potong dadu)',
       '5 butir bakso sapi/ayam (belah dua)',
@@ -97,6 +101,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Mi & Nasi',
     area: 'Indonesia',
     thumbnail: 'assets/images/indomie_nyemek.jpg',
+    estimatedPrice: 7000,
     ingredients: [
       '1 bungkus mi instan goreng',
       '1 butir telur',
@@ -118,6 +123,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Lauk Hemat',
     area: 'Indonesia',
     thumbnail: 'assets/images/ayam_kecap.jpg',
+    estimatedPrice: 15000,
     ingredients: [
       '250 gr ayam potong kecil',
       '3 sdm kecap manis',
@@ -138,6 +144,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Lauk Hemat',
     area: 'Indonesia',
     thumbnail: 'assets/images/tempe_orek.jpg',
+    estimatedPrice: 6000,
     ingredients: [
       '1 papan tempe (potong dadu kecil)',
       '2 siung bawang putih (iris)',
@@ -158,6 +165,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Sayur',
     area: 'Indonesia',
     thumbnail: 'assets/images/sayur_bening.jpg',
+    estimatedPrice: 5000,
     ingredients: [
       '1 ikat bayam (petik daunnya, cuci bersih)',
       '1 buah jagung manis (potong-potong)',
@@ -176,6 +184,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Berkuah',
     area: 'Indonesia',
     thumbnail: 'assets/images/soto_ayam.jpg',
+    estimatedPrice: 14000,
     ingredients: [
       '200 gr dada ayam (suwir setelah direbus)',
       '1 bungkus bumbu soto instan',
@@ -195,6 +204,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Lauk Hemat',
     area: 'Indonesia',
     thumbnail: 'assets/images/telur_balado.jpg',
+    estimatedPrice: 9000,
     ingredients: [
       '4 butir telur (rebus lalu kupas)',
       '5 buah cabai merah keriting',
@@ -215,6 +225,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Mi & Nasi',
     area: 'Indonesia',
     thumbnail: 'assets/images/nasi_telur_kecap.jpg',
+    estimatedPrice: 7000,
     ingredients: [
       '1 piring nasi putih hangat',
       '1-2 butir telur',
@@ -236,6 +247,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Lauk Hemat',
     area: 'Indonesia',
     thumbnail: 'assets/images/tumis_sosis_kentang.jpg',
+    estimatedPrice: 10000,
     ingredients: [
       '2 buah kentang (potong dadu kecil)',
       '3 buah sosis sapi/ayam (iris serong)',
@@ -257,6 +269,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Lauk Hemat',
     area: 'Indonesia',
     thumbnail: 'assets/images/tahu_crispy_sambal_kecap.jpg',
+    estimatedPrice: 6000,
     ingredients: [
       '1 kotak tahu putih (potong dadu)',
       '3 sdm tepung bumbu serbaguna',
@@ -278,6 +291,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Mi & Nasi',
     area: 'Indonesia',
     thumbnail: 'assets/images/mi_goreng_sayur.jpg',
+    estimatedPrice: 8000,
     ingredients: [
       '1 bungkus mi instan goreng atau 1 keping mi telur',
       'Sawi hijau dan kol secukupnya (iris)',
@@ -299,6 +313,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Lauk Hemat',
     area: 'Indonesia',
     thumbnail: 'assets/images/perkedel_tahu.jpg',
+    estimatedPrice: 6000,
     ingredients: [
       '1 kotak tahu putih (hancurkan)',
       '1 butir telur',
@@ -319,6 +334,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Berkuah',
     area: 'Indonesia',
     thumbnail: 'assets/images/sayur_sop_ekonomis.jpg',
+    estimatedPrice: 6000,
     ingredients: [
       '1 bungkus sayur sop kemasan (wortel, kol, kentang, buncis)',
       '2 siung bawang putih (geprek)',
@@ -338,6 +354,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Lauk Hemat',
     area: 'Indonesia',
     thumbnail: 'assets/images/tempe_orek_pedas.jpg',
+    estimatedPrice: 6000,
     ingredients: [
       '1 papan tempe (iris korek api)',
       '6 buah cabai rawit merah (iris serong)',
@@ -358,6 +375,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Lauk Hemat',
     area: 'Indonesia',
     thumbnail: 'assets/images/telur_dadar_daun_bawang.jpg',
+    estimatedPrice: 6000,
     ingredients: [
       '2 butir telur ayam',
       '2 batang daun bawang (iris agak banyak)',
@@ -378,6 +396,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Mi & Nasi',
     area: 'Indonesia',
     thumbnail: 'assets/images/nasi_goreng_teri.jpg',
+    estimatedPrice: 10000,
     ingredients: [
       '1 piring nasi putih dingin',
       '2 sdm ikan teri medan/teri nasi (cuci bersih)',
@@ -399,6 +418,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Sayur',
     area: 'Indonesia',
     thumbnail: 'assets/images/tumis_kangkung_polos.jpg',
+    estimatedPrice: 5000,
     ingredients: [
       '1 ikat kangkung (petik dan cuci bersih)',
       '3 siung bawang putih (cincang)',
@@ -418,6 +438,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Lauk Hemat',
     area: 'Indonesia',
     thumbnail: 'assets/images/ayam_suwir_kecap.jpg',
+    estimatedPrice: 14000,
     ingredients: [
       '200 gr dada ayam (rebus lalu suwir-suwir)',
       '3 siung bawang merah (iris)',
@@ -439,6 +460,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Mi & Nasi',
     area: 'Indonesia',
     thumbnail: 'assets/images/bihun_goreng.jpg',
+    estimatedPrice: 8000,
     ingredients: [
       '1 keping bihun jagung (rendam air hangat lalu tiriskan)',
       '1 butir telur',
@@ -459,6 +481,7 @@ const List<RecipeModel> kosIndonesianRecipes = [
     category: 'Mi & Nasi',
     area: 'Indonesia',
     thumbnail: 'assets/images/nasi_goreng_bawang.jpg',
+    estimatedPrice: 6000,
     ingredients: [
       '1 piring nasi putih dingin',
       '4 siung bawang putih (cincang halus)',
@@ -475,17 +498,31 @@ const List<RecipeModel> kosIndonesianRecipes = [
   ),
 ];
 
-/// Cari resep lokal berdasarkan nama, kategori, atau isi bahan.
-List<RecipeModel> searchKosRecipes(String query) {
+/// Cari resep lokal berdasarkan nama, kategori, atau isi bahan (opsional filter kategori).
+List<RecipeModel> searchKosRecipes(String query, {String category = 'Semua'}) {
+  final pool = filterKosRecipesByCategory(category);
   final q = query.trim().toLowerCase();
-  if (q.isEmpty) return kosIndonesianRecipes;
-  return kosIndonesianRecipes.where((recipe) {
-    final inName = recipe.name.toLowerCase().contains(q);
-    final inCategory = recipe.category.toLowerCase().contains(q);
-    final inIngredients = recipe.ingredients.any(
-      (item) => item.toLowerCase().contains(q),
+  if (q.isEmpty) return pool;
+
+  final tokens = q
+      .split(RegExp(r'[,;\n]+'))
+      .map((item) => item.trim())
+      .where((item) => item.isNotEmpty)
+      .toList();
+
+  return pool.where((recipe) {
+    final name = recipe.name.toLowerCase();
+    final cat = recipe.category.toLowerCase();
+    final ingredientsText = recipe.ingredients.join(' ').toLowerCase();
+    if (name.contains(q) || cat.contains(q) || ingredientsText.contains(q)) {
+      return true;
+    }
+    return tokens.any(
+      (token) =>
+          name.contains(token) ||
+          cat.contains(token) ||
+          ingredientsText.contains(token),
     );
-    return inName || inCategory || inIngredients;
   }).toList();
 }
 
@@ -504,4 +541,130 @@ RecipeModel? findKosRecipeById(String id) {
     if (recipe.id == id) return recipe;
   }
   return null;
+}
+
+/// Rekomendasi resep hemat berdasarkan harga termurah per porsi.
+List<RecipeModel> recommendKosRecipesByBudget({
+  int maxPrice = 10000,
+  int limit = 6,
+}) {
+  final filtered =
+      kosIndonesianRecipes
+          .where(
+            (recipe) =>
+                recipe.estimatedPrice > 0 && recipe.estimatedPrice <= maxPrice,
+          )
+          .toList()
+        ..sort((a, b) {
+          final byPrice = a.estimatedPrice.compareTo(b.estimatedPrice);
+          if (byPrice != 0) return byPrice;
+          return a.name.compareTo(b.name);
+        });
+  return filtered.take(limit).toList();
+}
+
+/// Rekomendasi resep berdasarkan bahan yang dimiliki pengguna,
+/// diurutkan dari persentase kecocokan tertinggi lalu harga termurah.
+List<
+  ({RecipeModel recipe, int matchedCount, int totalCount, double matchPercent})
+>
+rankKosRecipesByIngredients(
+  String rawInput, {
+  String category = 'Semua',
+  int limit = 23,
+}) {
+  final tokens = rawInput
+      .toLowerCase()
+      .split(RegExp(r'[,;\n]+'))
+      .map((item) => item.trim())
+      .where((item) => item.isNotEmpty)
+      .toSet()
+      .toList();
+
+  final pool = filterKosRecipesByCategory(category);
+  final ranked =
+      pool
+          .map((recipe) {
+            final text = '${recipe.name} ${recipe.ingredients.join(' ')}'
+                .toLowerCase();
+            final matched = tokens.isEmpty
+                ? 0
+                : tokens.where((token) => text.contains(token)).length;
+            final percent = tokens.isEmpty
+                ? 0.0
+                : (matched / tokens.length) * 100.0;
+            return (
+              recipe: recipe,
+              matchedCount: matched,
+              totalCount: tokens.length,
+              matchPercent: percent,
+            );
+          })
+          .where((item) => tokens.isEmpty || item.matchedCount > 0)
+          .toList()
+        ..sort((a, b) {
+          final byPercent = b.matchPercent.compareTo(a.matchPercent);
+          if (byPercent != 0) return byPercent;
+          final byMatched = b.matchedCount.compareTo(a.matchedCount);
+          if (byMatched != 0) return byMatched;
+          final byPrice = a.recipe.estimatedPrice.compareTo(
+            b.recipe.estimatedPrice,
+          );
+          if (byPrice != 0) return byPrice;
+          return a.recipe.name.compareTo(b.recipe.name);
+        });
+
+  return ranked.take(limit).toList();
+}
+
+/// Rekomendasi menu serupa untuk ditampilkan di detail resep.
+List<RecipeModel> getSimilarKosRecipes(RecipeModel target, {int limit = 4}) {
+  const stopWords = {
+    'air',
+    'garam',
+    'gula',
+    'lada',
+    'minyak',
+    'goreng',
+    'secukupnya',
+    'sedikit',
+    'opsional',
+    'bubuk',
+    'kaldu',
+    'penyedap',
+    'iris',
+    'cincang',
+    'halus',
+    'potong',
+  };
+
+  Set<String> extractTokens(RecipeModel item) {
+    return item.ingredients
+        .join(' ')
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z\s]'), ' ')
+        .split(RegExp(r'\s+'))
+        .where((w) => w.length >= 4 && !stopWords.contains(w))
+        .toSet();
+  }
+
+  final baseTokens = extractTokens(target);
+  final scored =
+      kosIndonesianRecipes.where((recipe) => recipe.id != target.id).map((
+        recipe,
+      ) {
+        var score = 0;
+        if (recipe.category.toLowerCase() == target.category.toLowerCase()) {
+          score += 3;
+        }
+        final shared = extractTokens(recipe).intersection(baseTokens).length;
+        score += shared;
+        return (recipe: recipe, score: score);
+      }).toList()..sort((a, b) {
+        final byScore = b.score.compareTo(a.score);
+        if (byScore != 0) return byScore;
+        return a.recipe.estimatedPrice.compareTo(b.recipe.estimatedPrice);
+      });
+
+  return scored.take(limit).map((e) => e.recipe).toList();
 }

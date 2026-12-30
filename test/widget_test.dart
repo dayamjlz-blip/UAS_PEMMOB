@@ -14,6 +14,8 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'helpers/fake_database_helper.dart';
+
 Widget _wrapWithProviders(Widget child) {
   final mockApi = ApiService(
     client: MockClient(
@@ -26,7 +28,11 @@ Widget _wrapWithProviders(Widget child) {
         create: (_) => AuthProvider(firebaseEnabled: false),
       ),
       ChangeNotifierProvider(
-        create: (_) => RecipeProvider(apiService: mockApi),
+        create: (_) => RecipeProvider(
+          apiService: mockApi,
+          dbHelper: FakeDatabaseHelper(),
+          prefetchImages: false,
+        ),
       ),
     ],
     child: MaterialApp(home: child),
@@ -38,7 +44,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('1. LoginPage menampilkan validasi saat form kosong', (tester) async {
+  testWidgets('1. LoginPage menampilkan validasi saat form kosong', (
+    tester,
+  ) async {
     await tester.pumpWidget(_wrapWithProviders(const LoginPage()));
     await tester.tap(find.text('Masuk'));
     await tester.pump();
@@ -47,7 +55,9 @@ void main() {
     expect(find.text('Kata sandi minimal 6 karakter.'), findsOneWidget);
   });
 
-  testWidgets('2. RegisterPage menolak konfirmasi kata sandi berbeda', (tester) async {
+  testWidgets('2. RegisterPage menolak konfirmasi kata sandi berbeda', (
+    tester,
+  ) async {
     await tester.pumpWidget(_wrapWithProviders(const RegisterPage()));
 
     final fields = find.byType(TextFormField);
@@ -62,7 +72,9 @@ void main() {
     expect(find.text('Konfirmasi kata sandi tidak sama.'), findsOneWidget);
   });
 
-  testWidgets('3. SubmitRecipePage memvalidasi field kosong sebelum POST', (tester) async {
+  testWidgets('3. SubmitRecipePage memvalidasi field kosong sebelum POST', (
+    tester,
+  ) async {
     await tester.pumpWidget(_wrapWithProviders(const SubmitRecipePage()));
     await tester.ensureVisible(find.text('Kirim Usulan (POST)'));
     await tester.tap(find.text('Kirim Usulan (POST)'));
@@ -73,7 +85,9 @@ void main() {
     expect(find.text('Langkah memasak wajib diisi.'), findsOneWidget);
   });
 
-  testWidgets('4. MainNavigationPage merender 4 tab dan bisa berpindah tab', (tester) async {
+  testWidgets('4. MainNavigationPage merender 4 tab dan bisa berpindah tab', (
+    tester,
+  ) async {
     await tester.pumpWidget(_wrapWithProviders(const MainNavigationPage()));
     await tester.pump();
 

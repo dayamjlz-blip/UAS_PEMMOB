@@ -106,6 +106,15 @@ class RecipeProvider extends ChangeNotifier {
     }
   }
 
+  bool _isSameDraft(DraftMap a, DraftMap b) {
+    final idA = a['localId'];
+    final idB = b['localId'];
+    if (idA != null && idB != null) {
+      return idA == idB;
+    }
+    return identical(a, b);
+  }
+
   String? consumeNotificationBanner() {
     final text = _pendingNotificationBanner;
     _pendingNotificationBanner = null;
@@ -241,30 +250,34 @@ class RecipeProvider extends ChangeNotifier {
           .listen(
             (remoteList) async {
               if (_isDisposed || _boundUserId != uid) return;
-              for (final item in remoteList) {
-                final localIndex = _favorites.indexWhere(
-                  (f) => f.id == item.id,
-                );
-                final hasPendingLocal =
-                    localIndex != -1 &&
-                    _favorites[localIndex].syncStatus == 'pending';
-                if (!hasPendingLocal) {
-                  await dbHelper.upsertFavorite(
-                    item.copyWith(userId: uid, syncStatus: 'synced'),
+              try {
+                for (final item in remoteList) {
+                  final localIndex = _favorites.indexWhere(
+                    (f) => f.id == item.id,
                   );
+                  final hasPendingLocal =
+                      localIndex != -1 &&
+                      _favorites[localIndex].syncStatus == 'pending';
+                  if (!hasPendingLocal) {
+                    await dbHelper.upsertFavorite(
+                      item.copyWith(userId: uid, syncStatus: 'synced'),
+                    );
+                  }
                 }
-              }
-              final remoteIds = remoteList.map((f) => f.id).toSet();
-              for (final f in await dbHelper.getFavorites(userId: uid)) {
-                if (f.syncStatus == 'synced' && !remoteIds.contains(f.id)) {
-                  await dbHelper.deleteFavorite(f.id, userId: uid);
+                final remoteIds = remoteList.map((f) => f.id).toSet();
+                for (final f in await dbHelper.getFavorites(userId: uid)) {
+                  if (f.syncStatus == 'synced' && !remoteIds.contains(f.id)) {
+                    await dbHelper.deleteFavorite(f.id, userId: uid);
+                  }
                 }
+                _favorites = await dbHelper.getFavorites(userId: uid);
+                _seedIngredientCounts();
+                _syncMessage = 'Tersinkronisasi dengan Cloud Firestore';
+                _safeNotify();
+                if (pendingCount > 0) await syncWithCloud();
+              } catch (e) {
+                debugPrint('Gagal menyelaraskan cache favorit lokal: $e');
               }
-              _favorites = await dbHelper.getFavorites(userId: uid);
-              _seedIngredientCounts();
-              _syncMessage = 'Tersinkronisasi dengan Cloud Firestore';
-              _safeNotify();
-              if (pendingCount > 0) await syncWithCloud();
             },
             onError: (Object error) {
               debugPrint('Gagal memantau favorit Firestore: $error');
@@ -278,17 +291,21 @@ class RecipeProvider extends ChangeNotifier {
           .listen(
             (remoteNotes) async {
               if (_isDisposed || _boundUserId != uid) return;
-              for (final note in remoteNotes) {
-                await dbHelper.upsertNote(note.copyWith(userId: uid));
-              }
-              final remoteIds = remoteNotes.map((n) => n.id).toSet();
-              for (final n in await dbHelper.getAllNotes(userId: uid)) {
-                if (!remoteIds.contains(n.id)) {
-                  await dbHelper.deleteNote(n.id, userId: uid);
+              try {
+                for (final note in remoteNotes) {
+                  await dbHelper.upsertNote(note.copyWith(userId: uid));
                 }
+                final remoteIds = remoteNotes.map((n) => n.id).toSet();
+                for (final n in await dbHelper.getAllNotes(userId: uid)) {
+                  if (!remoteIds.contains(n.id)) {
+                    await dbHelper.deleteNote(n.id, userId: uid);
+                  }
+                }
+                _notes = await dbHelper.getAllNotes(userId: uid);
+                _safeNotify();
+              } catch (e) {
+                debugPrint('Gagal menyelaraskan cache catatan lokal: $e');
               }
-              _notes = await dbHelper.getAllNotes(userId: uid);
-              _safeNotify();
             },
             onError: (Object error) {
               debugPrint('Gagal memantau catatan Firestore: $error');
@@ -296,15 +313,19 @@ class RecipeProvider extends ChangeNotifier {
           );
 
       if (fcmService != null) {
-        final token = await fcmService!.initializeForUser(
-          uid: uid,
-          firestoreService: firestoreService!,
-          onForegroundMessage: _handleNotification,
-          onMessageOpened: _handleNotification,
-        );
-        if (_isDisposed || _boundUserId != uid) return;
-        _fcmToken = token;
-        _safeNotify();
+        try {
+          final token = await fcmService!.initializeForUser(
+            uid: uid,
+            firestoreService: firestoreService!,
+            onForegroundMessage: _handleNotification,
+            onMessageOpened: _handleNotification,
+          );
+          if (_isDisposed || _boundUserId != uid) return;
+          _fcmToken = token;
+          _safeNotify();
+        } catch (e) {
+          debugPrint('Gagal menginisialisasi FCM: $e');
+        }
       }
     }
   }
@@ -316,7 +337,7 @@ class RecipeProvider extends ChangeNotifier {
     _lastNotificationTitle = title;
     _lastNotificationBody = body;
     _pendingNotificationBanner = '$title: $body';
-    _addNotification(message.messageId, title, body, message.data);
+    unawaited(_addNotification(message.messageId, title, body, message.data));
     _safeNotify();
   }
 
@@ -340,7 +361,11 @@ class RecipeProvider extends ChangeNotifier {
       ..._notifications,
     ].take(20).toList();
     _safeNotify();
-    await prefsHelper.saveNotifications(_notifications);
+    try {
+      await prefsHelper.saveNotifications(_notifications);
+    } catch (e) {
+      debugPrint('Gagal menyimpan notifikasi: $e');
+    }
   }
 
   Future<void> markNotificationsRead() async {
@@ -349,7 +374,11 @@ class RecipeProvider extends ChangeNotifier {
       for (final n in _notifications) {...n, 'read': true},
     ];
     _safeNotify();
-    await prefsHelper.saveNotifications(_notifications);
+    try {
+      await prefsHelper.saveNotifications(_notifications);
+    } catch (e) {
+      debugPrint('Gagal memperbarui status notifikasi: $e');
+    }
   }
 
   Future<void> clearNotifications() async {
@@ -357,7 +386,11 @@ class RecipeProvider extends ChangeNotifier {
     _lastNotificationTitle = null;
     _lastNotificationBody = null;
     _safeNotify();
-    await prefsHelper.saveNotifications(_notifications);
+    try {
+      await prefsHelper.saveNotifications(_notifications);
+    } catch (e) {
+      debugPrint('Gagal menghapus notifikasi: $e');
+    }
   }
 
   Future<void> setDarkMode(bool value) async {
@@ -383,15 +416,23 @@ class RecipeProvider extends ChangeNotifier {
 
     if (cleanQuery.isNotEmpty) {
       _lastSearchQuery = cleanQuery;
-      await prefsHelper.setLastSearchQuery(cleanQuery);
+      try {
+        await prefsHelper.setLastSearchQuery(cleanQuery);
+      } catch (e) {
+        debugPrint('Gagal menyimpan kata kunci pencarian: $e');
+      }
     } else {
       final validCategory = _categories.contains(targetCategory)
           ? targetCategory
           : 'Semua';
       _lastCategory = validCategory;
       _lastSearchQuery = '';
-      await prefsHelper.setLastCategory(validCategory);
-      await prefsHelper.setLastSearchQuery('');
+      try {
+        await prefsHelper.setLastCategory(validCategory);
+        await prefsHelper.setLastSearchQuery('');
+      } catch (e) {
+        debugPrint('Gagal menyimpan preferensi filter: $e');
+      }
     }
 
     final lowerQuery = cleanQuery.toLowerCase();
@@ -444,12 +485,16 @@ class RecipeProvider extends ChangeNotifier {
       return match;
     }
 
-    final cached = await dbHelper.getCachedRecipeById(baseRecipe.id);
-    if (cached != null && cached.hasCompleteDetails) {
-      if (_shouldPrefetchImages) {
-        unawaited(_prefetchImage(cached.thumbnail));
+    try {
+      final cached = await dbHelper.getCachedRecipeById(baseRecipe.id);
+      if (cached != null && cached.hasCompleteDetails) {
+        if (_shouldPrefetchImages) {
+          unawaited(_prefetchImage(cached.thumbnail));
+        }
+        return cached;
       }
-      return cached;
+    } catch (e) {
+      debugPrint('Gagal membaca detail resep dari cache lokal: $e');
     }
 
     return baseRecipe;
@@ -465,7 +510,11 @@ class RecipeProvider extends ChangeNotifier {
     if (alreadyFavorite) {
       _favorites = _favorites.where((item) => item.id != recipe.id).toList();
       _safeNotify();
-      await dbHelper.deleteFavorite(recipe.id, userId: uid);
+      try {
+        await dbHelper.deleteFavorite(recipe.id, userId: uid);
+      } catch (e) {
+        debugPrint('Gagal menghapus favorit lokal: $e');
+      }
 
       if (_boundUserId != null && firestoreService != null) {
         try {
@@ -490,16 +539,24 @@ class RecipeProvider extends ChangeNotifier {
       _ingredientCounts[recipe.id] = recipe.ingredients.length;
     }
     _safeNotify();
-    await dbHelper.upsertFavorite(newFav);
+    try {
+      await dbHelper.upsertFavorite(newFav);
+    } catch (e) {
+      debugPrint('Gagal menyimpan favorit lokal: $e');
+    }
 
     if (_boundUserId != null && firestoreService != null) {
       try {
         await firestoreService!.upsertFavorite(_boundUserId!, newFav);
-        await dbHelper.updateFavoriteSyncStatus(
-          newFav.id,
-          'synced',
-          userId: uid,
-        );
+        try {
+          await dbHelper.updateFavoriteSyncStatus(
+            newFav.id,
+            'synced',
+            userId: uid,
+          );
+        } catch (e) {
+          debugPrint('Gagal memperbarui status sinkron favorit lokal: $e');
+        }
         _favorites = _favorites
             .map(
               (f) => f.id == newFav.id ? f.copyWith(syncStatus: 'synced') : f,
@@ -539,7 +596,11 @@ class RecipeProvider extends ChangeNotifier {
 
     _notes = [note, ..._notes.where((n) => n.id != note.id)];
     _safeNotify();
-    await dbHelper.upsertNote(note);
+    try {
+      await dbHelper.upsertNote(note);
+    } catch (e) {
+      debugPrint('Gagal menyimpan catatan lokal: $e');
+    }
 
     if (_boundUserId != null && firestoreService != null) {
       try {
@@ -553,9 +614,14 @@ class RecipeProvider extends ChangeNotifier {
   }
 
   Future<void> deleteNote(String noteId) async {
+    final uid = _boundUserId ?? 'local_user';
     _notes = _notes.where((note) => note.id != noteId).toList();
     _safeNotify();
-    await dbHelper.deleteNote(noteId);
+    try {
+      await dbHelper.deleteNote(noteId, userId: uid);
+    } catch (e) {
+      debugPrint('Gagal menghapus catatan lokal: $e');
+    }
 
     if (_boundUserId != null && firestoreService != null) {
       try {
@@ -627,7 +693,7 @@ class RecipeProvider extends ChangeNotifier {
       debugPrint('Gagal mengirim usulan resep ke server: $e');
     }
     _submittedDrafts = [
-      for (final d in _submittedDrafts) identical(d, draft) ? result : d,
+      for (final d in _submittedDrafts) _isSameDraft(d, draft) ? result : d,
     ];
     await _saveDrafts();
     return result;
@@ -635,14 +701,21 @@ class RecipeProvider extends ChangeNotifier {
 
   Future<void> deleteDraft(DraftMap draft) async {
     _submittedDrafts = _submittedDrafts
-        .where((d) => !identical(d, draft))
+        .where((d) => !_isSameDraft(d, draft))
         .toList();
     await _saveDrafts();
   }
 
   Future<void> _saveDrafts() async {
     _safeNotify();
-    await prefsHelper.saveSubmittedDrafts(_submittedDrafts, uid: _boundUserId);
+    try {
+      await prefsHelper.saveSubmittedDrafts(
+        _submittedDrafts,
+        uid: _boundUserId,
+      );
+    } catch (e) {
+      debugPrint('Gagal menyimpan draf usulan resep: $e');
+    }
   }
 
   void _safeNotify() {

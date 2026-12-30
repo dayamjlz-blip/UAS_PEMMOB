@@ -56,3 +56,9 @@ android/key.properties
 android/key.properties
 *.jks
 *.keystore
+
+# Kredensial signing & konfigurasi Firebase lokal
+.env
+*adminsdk*.json
+lib/firebase_options.dart
+android/app/google-services.json
